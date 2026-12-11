@@ -12,6 +12,7 @@ using Dictation.Core.Startup;
 using Dictation.DataAccess;
 using Dictation.DataAccess.Runtime;
 using Dictation.Presentation.Mcp;
+using Dictation.Presentation.ViewModels;
 using Dictation.Tests.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,7 +38,7 @@ namespace Dictation.Tests.Mcp
             await using var transport = new HttpClientTransport(new() { Endpoint = environment.Endpoint, TransportMode = HttpTransportMode.StreamableHttp });
             await using var client = await McpClient.CreateAsync(transport, cancellationToken: Token);
             var tools = await client.ListToolsAsync(cancellationToken: Token);
-            Assert.Equal(new[] { "dictation_capabilities", "dictation_diagnostics", "dictation_import_prepare", "dictation_import_stage", "dictation_import_status", "dictation_learning_overview", "dictation_lexicon_search", "dictation_memory_details", "dictation_plans", "dictation_wrong_answer_history", "dictation_wrong_answers" }, tools.Select(tool => tool.Name).Order().ToArray());
+            Assert.Equal(new[] { "dictation_capabilities", "dictation_diagnostics", "dictation_import_prepare", "dictation_import_stage", "dictation_import_status", "dictation_learning_overview", "dictation_learning_report", "dictation_lexicon_search", "dictation_memory_details", "dictation_plans", "dictation_wrong_answer_history", "dictation_wrong_answers" }, tools.Select(tool => tool.Name).Order().ToArray());
             Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Description)));
             Assert.False(tools.Single(tool => tool.Name == "dictation_import_stage").JsonSchema.GetProperty("properties").TryGetProperty("sourceKind", out _));
             var lookup = await CallAsync(client, "dictation_lexicon_search", new() { ["language"] = language, ["query"] = query });
@@ -249,6 +250,56 @@ namespace Dictation.Tests.Mcp
                 values.Add(name + JsonSerializer.Serialize(await connection.QueryAsync("SELECT * FROM \"" + name.Replace("\"", "\"\"") + "\" ORDER BY rowid;")));
             }
             return string.Join("\n", values);
+        }
+
+        [Theory]
+        [InlineData(LearningLanguage.English)]
+        [InlineData(LearningLanguage.Japanese)]
+        public async Task LearningReport_FixedSnapshot_MatchesUiExportWithNoDatabaseWrites(LearningLanguage language)
+        {
+            var clock = new StatisticsTestClock();
+            await using var environment = await EnvironmentAsync(clock: clock);
+            var services = environment.Host.Services;
+            await environment.Control.ApplyAsync(new(true, environment.Port), Token);
+            await using var transport = new HttpClientTransport(new() { Endpoint = environment.Endpoint });
+            await using var client = await McpClient.CreateAsync(transport, cancellationToken: Token);
+            var tool = Assert.Single(await client.ListToolsAsync(cancellationToken: Token),
+                candidate => candidate.Name == "dictation_learning_report");
+            Assert.True(tool.ProtocolTool.Annotations!.ReadOnlyHint);
+            Assert.False(tool.ProtocolTool.Annotations.DestructiveHint);
+            Assert.False(tool.ProtocolTool.Annotations.OpenWorldHint);
+            Assert.DoesNotContain("path", tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(field => field.Name));
+
+            using var viewModel = new StatisticsViewModel(services.GetRequiredService<ICheckInCalendarReader>(), clock,
+                services.GetRequiredService<ILanguageStatisticsReader>());
+            viewModel.Initialize(language);
+            var before = await UserDataAsync(environment);
+            var jsonPath = Path.Combine(environment.Directory.Path, "学习报告.json");
+            var markdownPath = Path.Combine(environment.Directory.Path, "学习报告.md");
+            await viewModel.ExportReportAsync(jsonPath, LearningReportFormat.Json, Token);
+            await viewModel.ExportReportAsync(markdownPath, LearningReportFormat.Markdown, Token);
+
+            var arguments = new Dictionary<string, object?> { ["language"] = language.ToString() };
+            var jsonResult = await client.CallToolAsync(tool.Name, arguments, cancellationToken: Token);
+            Assert.NotEqual(true, jsonResult.IsError);
+            var fileJson = await File.ReadAllTextAsync(jsonPath, Token);
+            Assert.Equal(fileJson, Assert.Single(jsonResult.Content.OfType<TextContentBlock>()).Text);
+            var report = Assert.IsType<JsonElement>(jsonResult.StructuredContent);
+            Assert.Equal(1, report.GetProperty("schemaVersion").GetInt32());
+            Assert.Equal(language.ToString(), report.GetProperty("language").GetString());
+            Assert.Equal(0, report.GetProperty("learnedGroupCount").GetInt32());
+            Assert.Equal(0, report.GetProperty("retentionTrend").GetArrayLength());
+
+            arguments["format"] = "markdown";
+            var markdown = await client.CallToolAsync(tool.Name, arguments, cancellationToken: Token);
+            Assert.NotEqual(true, markdown.IsError);
+            Assert.Equal(await File.ReadAllTextAsync(markdownPath, Token), Assert.Single(markdown.Content.OfType<TextContentBlock>()).Text);
+
+            arguments["format"] = "pdf";
+            var invalid = await client.CallToolAsync(tool.Name, arguments, cancellationToken: Token);
+            Assert.True(invalid.IsError);
+            Assert.DoesNotContain(environment.Directory.Path, Assert.Single(invalid.Content.OfType<TextContentBlock>()).Text);
+            Assert.Equal(before, await UserDataAsync(environment));
         }
 
         [Fact]
@@ -481,7 +532,7 @@ namespace Dictation.Tests.Mcp
             Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM ImportBatches;"));
         }
 
-        private static async Task<McpEnvironment> EnvironmentAsync(Func<int, string>? configuration = null)
+        private static async Task<McpEnvironment> EnvironmentAsync(Func<int, string>? configuration = null, TimeProvider? clock = null)
         {
             var directory = new TemporaryDirectory();
             var paths = new ApplicationPaths(directory.Path);
@@ -496,8 +547,11 @@ namespace Dictation.Tests.Mcp
                 await File.WriteAllTextAsync(Path.Combine(paths.Config, "mcp.json"), configuration(port), Token);
             }
             var host = Host.CreateDefaultBuilder().ConfigureAppConfiguration(builder => builder.SetBasePath(directory.Path)
-                .AddDictationMcpConfiguration()).ConfigureServices(services => services
-                    .AddDictationDataAccess(directory.Path).AddDictationCore().AddDictationMcp()).Build();
+                .AddDictationMcpConfiguration()).ConfigureServices(services =>
+                {
+                    services.AddDictationDataAccess(directory.Path).AddDictationCore().AddDictationMcp();
+                    if (clock is not null) services.AddSingleton(clock);
+                }).Build();
             await host.Services.GetRequiredService<StartupInitializer>().InitializeAsync(Token);
             await host.StartAsync(Token);
             return new(host, directory, port);

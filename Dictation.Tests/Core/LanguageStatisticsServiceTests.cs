@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dictation.Core.Configuration;
 using Dictation.Core.Importing;
 using Dictation.Core.Learning;
@@ -180,9 +181,22 @@ namespace Dictation.Tests.Core
         }
 
         private static LanguageStatisticsService Reader(StatisticsTestHost host, IReadOnlyList<ReviewWordGroupDto> groups,
-            IReadOnlyList<WrongAnswerItemDto>? errors = null, TimeZoneInfo? zone = null, ControlledLibrary? library = null) => new(
-                host.Services.GetRequiredService<LearningStatisticsDataAccessor>(), host.Services.GetRequiredService<DailyCheckInDataAccessor>(),
-                library ?? new ControlledLibrary(groups), new ControlledErrors(errors ?? Array.Empty<WrongAnswerItemDto>()), new FsrsScheduler(), new ReportClock(zone));
+            IReadOnlyList<WrongAnswerItemDto>? errors = null, TimeZoneInfo? zone = null, ControlledLibrary? library = null)
+        {
+            var clock = new ReportClock(zone);
+            var source = library ?? new ControlledLibrary(groups);
+            return new LanguageStatisticsService(async (language, token) =>
+            {
+                var review = await source.LoadAsync(language, token);
+                var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(review.AsOfUtc, clock.LocalTimeZone).DateTime);
+                var dateKey = localDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var code = language.ToString();
+                var learning = await host.Services.GetRequiredService<LearningStatisticsDataAccessor>().LoadAsync(code, dateKey, token);
+                var daily = await host.Services.GetRequiredService<DailyCheckInDataAccessor>().GetCompletionCountsAsync(code, dateKey, token);
+                return new(review, localDate, learning.LearnedGroupCount, learning.TodayLearnedGroupCount, daily.ReviewCompleted,
+                    errors ?? Array.Empty<WrongAnswerItemDto>());
+            }, new FsrsScheduler(), clock);
+        }
 
         private static ReviewWordGroupDto Group(string id, params ReviewFormMemoryDto[] forms) => new(
             new ImportWordGroupDto(id, LearningLanguage.English, id, ImportWordGroupPlacement.Review, Now, Array.Empty<ImportWordGroupMemberDto>()),
@@ -202,10 +216,6 @@ namespace Dictation.Tests.Core
                 if (++LoadCount > 1) throw new InvalidOperationException("不允许为第二张图重复读取词库。");
                 return Task.FromResult(new ReviewLibraryDto(language, Now, groups));
             }
-        }
-        private sealed class ControlledErrors(IReadOnlyList<WrongAnswerItemDto> errors) : IWrongAnswerQuery
-        {
-            public Task<IReadOnlyList<WrongAnswerItemDto>> LoadAsync(LearningLanguage language, CancellationToken cancellationToken = default) => Task.FromResult(errors);
         }
         private sealed class ReportClock(TimeZoneInfo? zone) : TimeProvider
         {

@@ -25,6 +25,7 @@ namespace Microsoft.Extensions.DependencyInjection
         public static IServiceCollection AddDictationCore(this IServiceCollection services)
         {
             services.AddSingleton<Dictation.Core.Statistics.ILanguageStatisticsReader, Dictation.Core.Statistics.LanguageStatisticsService>();
+            services.AddSingleton<Dictation.Core.Statistics.LearningReportService>();
             ArgumentNullException.ThrowIfNull(services);
             services.AddSingleton<Dictation.Core.Updating.UpdateInstaller>();
             services.AddSingleton<Dictation.Core.Updating.GitHubUpdateProvider>(_ => new(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }));

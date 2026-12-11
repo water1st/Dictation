@@ -31,7 +31,13 @@ namespace Dictation.Core.Review
             }
             cancellationToken.ThrowIfCancellationRequested();
             var snapshot = await dataAccessor.LoadAsync(language.ToString(), cancellationToken);
-            var now = timeProvider.GetUtcNow();
+            return Project(snapshot, language, timeProvider.GetUtcNow(), scheduler, cancellationToken);
+        }
+
+        /// <summary>从已有数据库快照计算复习词库视图和风险，复用单次统计的时间。</summary>
+        internal static ReviewLibraryDto Project(ReviewLibrarySnapshotPo snapshot, LearningLanguage language, DateTimeOffset now,
+            FsrsScheduler scheduler, CancellationToken cancellationToken)
+        {
             var memories = snapshot.Memories.ToDictionary(memory =>
                 (memory.WordGroupId, memory.SourceSenseId, memory.FormCode));
             var groups = new List<ReviewWordGroupDto>();

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Dictation.Core.Configuration;
 using Dictation.Core.Statistics;
+using Dictation.Presentation.Statistics;
 
 namespace Dictation.Presentation.ViewModels
 {
@@ -11,6 +12,7 @@ namespace Dictation.Presentation.ViewModels
     {
         private readonly ICheckInCalendarReader calendar;
         private readonly ILanguageStatisticsReader reports;
+        private readonly LearningReportService learningReports;
         private readonly TimeProvider clock;
         private readonly CancellationTokenSource lifetime = new();
         private DateOnly month;
@@ -23,16 +25,21 @@ namespace Dictation.Presentation.ViewModels
         private long reportVersion;
         private StatisticsReportViewModel? report;
         private string? reportErrorMessage;
+        private bool exportingReport;
+        private string? reportExportStatus;
 
         /// <summary>组合只读月历服务与时钟，作用域释放时停止发布旧结果。</summary>
         /// <param name="calendar">业务层历史月历查询。</param>
         /// <param name="clock">确定本月的统一时钟。</param>
         /// <param name="reports">只读当前语言的统计报表。</param>
-        public StatisticsViewModel(ICheckInCalendarReader calendar, TimeProvider clock, ILanguageStatisticsReader reports)
+        /// <param name="learningReports">供界面和 MCP 共用的报告生成器。</param>
+        public StatisticsViewModel(ICheckInCalendarReader calendar, TimeProvider clock, ILanguageStatisticsReader reports,
+            LearningReportService? learningReports = null)
         {
             this.calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
             this.reports = reports ?? throw new ArgumentNullException(nameof(reports));
+            this.learningReports = learningReports ?? new LearningReportService(reports, clock);
             var now = clock.GetLocalNow();
             month = new DateOnly(now.Year, now.Month, 1);
             PreviousMonthCommand = new AsyncCommand(() => ShowMonthAsync(month.AddMonths(-1).Year, month.AddMonths(-1).Month), () => month.Year > 1 || month.Month > 1);
@@ -49,10 +56,67 @@ namespace Dictation.Presentation.ViewModels
         public string? CalendarErrorMessage => calendarErrorMessage;
         public StatisticsReportViewModel? Report => report;
         public string? ReportErrorMessage => reportErrorMessage;
+        public bool CanExportReport => initialized && !disposed && !exportingReport;
+        public string? ReportExportStatus => reportExportStatus;
         public ICommand PreviousMonthCommand { get; }
         public ICommand NextMonthCommand { get; }
         public ICommand CurrentMonthCommand { get; }
         public ICommand RefreshCommand { get; }
+
+        /// <summary>使用用户确认的路径保存单份快照；取消文件选择时不读取统计。</summary>
+        public async Task ExportReportAsync(string? path, LearningReportFormat format, CancellationToken cancellationToken = default)
+        {
+            if (!CanExportReport) return;
+            if (path is null)
+            {
+                SetExportStatus("已取消导出。");
+                return;
+            }
+
+            if (!LearningReportFileWriter.HasExpectedExtension(path, format))
+            {
+                SetExportStatus("导出失败，请使用与报告格式一致的 .md 或 .json 文件扩展名。");
+                return;
+            }
+
+            exportingReport = true;
+            OnPropertyChanged(nameof(CanExportReport));
+            SetExportStatus("正在导出学习报告…");
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetime.Token);
+            try
+            {
+                var snapshot = await learningReports.LoadAsync(language, linked.Token);
+                var content = LearningReportFormatter.Format(snapshot, format);
+                await LearningReportFileWriter.WriteAsync(path, content, linked.Token);
+                SetExportStatus("学习报告已导出。");
+            }
+            catch (OperationCanceledException) when (linked.IsCancellationRequested)
+            {
+                SetExportStatus("已取消导出。");
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                SetExportStatus("导出失败，请检查保存位置及文件是否正在使用。");
+            }
+            catch (Exception)
+            {
+                SetExportStatus("导出失败，请检查学习统计后重试。");
+            }
+            finally
+            {
+                exportingReport = false;
+                if (!disposed) OnPropertyChanged(nameof(CanExportReport));
+            }
+        }
+
+        private void SetExportStatus(string status)
+        {
+            if (disposed) return;
+            reportExportStatus = status;
+            OnPropertyChanged(nameof(ReportExportStatus));
+        }
+
+        internal void ReportExportDialogFailure() => SetExportStatus("导出失败，无法打开保存对话框。");
 
         /// <summary>固定页面语言，只允许初始化一次。</summary>
         /// <param name="language">从首页传入的语言。</param>
@@ -65,6 +129,7 @@ namespace Dictation.Presentation.ViewModels
             initialized = true;
             OnPropertyChanged(nameof(Language));
             OnPropertyChanged(nameof(WindowTitle));
+            OnPropertyChanged(nameof(CanExportReport));
         }
 
         /// <summary>选择有效月份并刷新；最大日期不能溢出下一年。</summary>
