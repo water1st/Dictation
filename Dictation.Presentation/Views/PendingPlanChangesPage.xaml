@@ -1,0 +1,129 @@
+<UserControl x:Class="Dictation.Presentation.Views.PendingPlanChangesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Dictation.Presentation.Views">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Layout.xaml" />
+                <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Buttons.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
+            <views:PendingPlanLabelConverter x:Key="PlanLabel" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{DynamicResource PageContentMargin}">
+            <TextBlock Style="{DynamicResource PageTitleTextStyle}" Text="待审批请求" />
+            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" TextWrapping="Wrap" Margin="0,6,0,12"
+                       Text="MCP 提交的计划设置在确认应用后生效。暂存的词组在导入收件箱确认去向后入库。" />
+            <WrapPanel Margin="0,0,0,12">
+                <Button Content="刷新" Tag="{StaticResource RefreshIconGeometry}" Command="{Binding RefreshCommand}" Margin="0,0,8,8"
+                        Style="{DynamicResource SecondaryActionButtonStyle}" />
+                <Button Content="{Binding ImportInboxLabel, FallbackValue=打开导入收件箱}" Tag="{StaticResource InboxIconGeometry}"
+                        Command="{Binding OpenInboxCommand}" Margin="0,0,0,8"
+                        Style="{DynamicResource SecondaryActionButtonStyle}" />
+            </WrapPanel>
+
+            <TextBlock Text="处理中…" Style="{DynamicResource SecondaryBodyTextStyle}"
+                       Visibility="{Binding IsBusy, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{Binding ErrorMessage}" Style="{DynamicResource StrongBodyTextStyle}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{Binding ResultMessage}" Style="{DynamicResource SecondaryBodyTextStyle}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="暂无计划变更请求。" Style="{DynamicResource SecondaryBodyTextStyle}"
+                       Visibility="{Binding HasNoRequests, Converter={StaticResource ShowWhenTrue}}" />
+
+            <ListBox ItemsSource="{Binding Requests}" SelectedItem="{Binding SelectedRequest, Mode=TwoWay}"
+                     AutomationProperties.Name="计划变更请求列表" BorderThickness="0"
+                     Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="260" Margin="0,8,0,8">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource ContentListItemStyle}">
+                        <Setter Property="AutomationProperties.Name">
+                            <Setter.Value>
+                                <MultiBinding StringFormat="{}{0} · {1} · {2} · {3:yyyy-MM-dd HH:mm} UTC">
+                                    <Binding Path="Preview.Kind" Converter="{StaticResource PlanLabel}" />
+                                    <Binding Path="Preview.Language" Converter="{StaticResource PlanLabel}" />
+                                    <Binding Path="Status" Converter="{StaticResource PlanLabel}" />
+                                    <Binding Path="RequestedAtUtc" />
+                                </MultiBinding>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.Style>
+                    <Style TargetType="ListBox">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                <Setter Property="IsEnabled" Value="False" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListBox.Style>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="10,5">
+                            <TextBlock Style="{DynamicResource StrongBodyTextStyle}" TextWrapping="Wrap">
+                                <Run Text="{Binding Preview.Kind, Mode=OneWay, Converter={StaticResource PlanLabel}}" />
+                                <Run Text=" · " /><Run Text="{Binding Preview.Language, Mode=OneWay, Converter={StaticResource PlanLabel}}" />
+                                <Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay, Converter={StaticResource PlanLabel}}" />
+                            </TextBlock>
+                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" TextWrapping="Wrap">
+                                <Run Text="{Binding Source, Mode=OneWay}" />
+                                <Run Text=" · " /><Run Text="{Binding RequestedAtUtc, Mode=OneWay, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                                <Run Text=" UTC" />
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Padding="{DynamicResource ContentCardPadding}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="10"
+                    Visibility="{Binding HasSelection, Converter={StaticResource ShowWhenTrue}}">
+                <StackPanel>
+                    <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Text="变更详情" />
+                    <TextBlock Style="{DynamicResource StrongBodyTextStyle}" Margin="0,8" TextWrapping="Wrap"
+                               Text="当前设置与提交时不同。请通过 MCP 根据当前计划重新生成请求。"
+                               Visibility="{Binding HasConflict, Converter={StaticResource ShowWhenTrue}}" />
+                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="候选设置与提交时的计划一致。"
+                               Visibility="{Binding HasNoChanges, Converter={StaticResource ShowWhenTrue}}" />
+                    <ItemsControl ItemsSource="{Binding SelectedRequest.Preview.Changes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,8">
+                                    <TextBlock Text="{Binding Field, Converter={StaticResource PlanLabel}}" Style="{DynamicResource StrongBodyTextStyle}" />
+                                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" TextWrapping="Wrap">
+                                        <Run Text="原值  " /><Run Text="{Binding OldValue, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" TextWrapping="Wrap">
+                                        <Run Text="候选  " /><Run Text="{Binding NewValue, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Content="应用变更" Tag="{StaticResource CheckIconGeometry}" Command="{Binding ApplyCommand}" Margin="0,0,8,8"
+                                Style="{DynamicResource PrimaryActionButtonStyle}" />
+                        <Button Content="拒绝请求" Tag="{StaticResource MinusIconGeometry}" Command="{Binding RejectCommand}" Margin="0,0,0,8"
+                                Style="{DynamicResource SecondaryActionButtonStyle}" />
+                    </WrapPanel>
+                    <StackPanel Visibility="{Binding HasConfirmation, Converter={StaticResource ShowWhenTrue}}">
+                        <TextBlock Text="{Binding ConfirmationText}" Style="{DynamicResource StrongBodyTextStyle}"
+                                   TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+                        <WrapPanel>
+                            <Button Content="{Binding ConfirmationButtonText, FallbackValue=确认应用}" Tag="{StaticResource CheckIconGeometry}"
+                                    Command="{Binding ConfirmCommand}" Margin="0,0,8,0"
+                                    Style="{DynamicResource PrimaryActionButtonStyle}" />
+                            <Button Content="取消" Tag="{StaticResource BackIconGeometry}" Command="{Binding CancelCommand}"
+                                    Style="{DynamicResource SecondaryActionButtonStyle}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

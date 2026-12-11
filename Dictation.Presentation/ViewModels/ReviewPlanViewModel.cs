@@ -72,7 +72,8 @@ namespace Dictation.Presentation.ViewModels
         public LearningLanguage SelectedLanguage { get; private set; }
         public string WindowTitle => IsEnglish ? "英语复习计划" : "日语复习计划";
         public bool IsEnglish => isInitialized && SelectedLanguage == LearningLanguage.English;
-        public bool CanEdit => isInitialized && hasLoaded && !IsBusy && !isDisposed;
+        internal bool IsApprovalReloadRequired { get; private set; }
+        public bool CanEdit => isInitialized && hasLoaded && !IsBusy && !isDisposed && !IsApprovalReloadRequired;
         public bool CanSelectGroups => CanEdit && RangeMode == ReviewRangeMode.Selected;
         public bool CanSelectAll => CanSelectGroups && Groups.Count > 0;
         public int DailyReviewTarget { get => dailyReviewTarget; set => SetProperty(ref dailyReviewTarget, value); }
@@ -193,14 +194,26 @@ namespace Dictation.Presentation.ViewModels
                 throw new InvalidDataException("复习计划或词库的语言与当前页面不一致。");
             ApplyPlan(result.plan);
             ApplyGroups(result.library, result.plan.RangeMode == ReviewRangeMode.All ? null : result.plan.WordGroupIds);
+            StatusMessage = IsApprovalReloadRequired ? "已加载审批后的复习计划。" : $"共 {Groups.Count} 组 · 按风险优先复习；勾选范围不删除词条。";
+            IsApprovalReloadRequired = false;
             hasLoaded = true; NotifyAvailability();
-            StatusMessage = $"共 {Groups.Count} 组 · 按风险优先复习；勾选范围不删除词条。";
         }, cancellationToken, "正在加载复习计划…");
+
+        /// <summary>旧表单必须重新加载后才能保存。</summary>
+        internal void RequireReloadAfterApproval()
+        {
+            IsApprovalReloadRequired = true;
+            NotifyAvailability();
+        }
 
         /// <summary>先在 UI 上取得选项快照，再经 Core 原子保存，取消或退场后不回写绑定。</summary>
         /// <param name="cancellationToken">取消保存的令牌。</param>
         public Task SaveAsync(CancellationToken cancellationToken = default) => RunOperationAsync(async token =>
         {
+            if (IsApprovalReloadRequired)
+            {
+                throw new InvalidOperationException("复习计划已通过审批更新，请先重新加载。");
+            }
             var request = new SaveReviewPlanRequestDto(SelectedLanguage, DailyReviewTarget, SessionWordLimit, RangeMode,
                 Groups.Where(group => group.IsSelected).Select(group => group.WordGroupId).ToArray(),
                 FormOptions.Where(option => option.IsSelected).Select(option => option.Code).ToArray(),
@@ -351,7 +364,7 @@ namespace Dictation.Presentation.ViewModels
         /// <returns>注册到当前页面可用性通知中的命令。</returns>
         private AsyncCommand CreateEditCommand(Func<Task> execute, bool requireLoaded = true)
         {
-            var command = new AsyncCommand(execute, () => isInitialized && !IsBusy && !isDisposed && (!requireLoaded || hasLoaded));
+            var command = new AsyncCommand(execute, () => isInitialized && !IsBusy && !isDisposed && (!requireLoaded || CanEdit));
             editCommands.Add(command);
             return command;
         }

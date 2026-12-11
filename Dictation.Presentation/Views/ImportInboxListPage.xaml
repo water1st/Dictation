@@ -157,7 +157,7 @@
                 <TextBlock Style="{DynamicResource PageTitleTextStyle}"
                            Text="{Binding WindowTitle}" TextWrapping="Wrap" />
                 <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,4,0,0"
-                           Text="确认词组，再分配去向" TextWrapping="Wrap" />
+                           Text="暂存的词组在确认去向后才进入学习库或复习库。" TextWrapping="Wrap" />
             </StackPanel>
             <Border Grid.Column="2"
                     VerticalAlignment="Center"
