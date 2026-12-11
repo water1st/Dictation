@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Dictation.Core.Approvals;
 using Dictation.Presentation.ViewModels;
 using Dictation.Core.Configuration;
 using Dictation.Core.Importing;
@@ -15,6 +16,7 @@ namespace Dictation.Presentation.Navigation
         IHomeNavigation,
         IWorkspaceNavigation,
         ISettingsNavigation,
+        IPendingPlanNavigation,
         IMcpSettingsNavigation,
         IStatisticsNavigation,
         IKanaSessionNavigation,
@@ -56,7 +58,10 @@ namespace Dictation.Presentation.Navigation
 
         public bool CanGoBack => backStack.Count > 0
             && !transitionPending
-            && !navigationOperationPending;
+            && !navigationOperationPending
+            && !IsApprovalPageBusy;
+
+        private bool IsApprovalPageBusy => currentEntry?.ViewModel is PendingPlanChangesViewModel { IsBusy: true };
 
         public NavigationDirection LastDirection { get; private set; } = NavigationDirection.Forward;
 
@@ -364,6 +369,58 @@ namespace Dictation.Presentation.Navigation
         }
 
         /// <inheritdoc />
+        public async Task OpenPendingPlansAsync(LearningLanguage importLanguage, CancellationToken cancellationToken = default)
+        {
+            ValidateLanguage(importLanguage);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!TryPrepareForwardNavigation())
+            {
+                return;
+            }
+            var scope = scopeFactory.CreateScope();
+            try
+            {
+                var viewModel = scope.ServiceProvider.GetRequiredService<PendingPlanChangesViewModel>();
+                viewModel.Initialize(importLanguage);
+                viewModel.PropertyChanged += OnApprovalPageChanged;
+                NavigateForward(new NavigationEntry(viewModel, "待审批请求", importLanguage, scope, viewModel.RefreshAsync));
+                await viewModel.RefreshAsync(cancellationToken);
+            }
+            catch
+            {
+                if (!IsScopeRetained(scope))
+                {
+                    scope.Dispose();
+                }
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
+        public void NotifyPlanApplied(PlanChangeKind kind, LearningLanguage language)
+        {
+            foreach (var entry in backStack.Where(entry => entry.Language == language))
+            {
+                if (kind == PlanChangeKind.Learning && entry.ViewModel is LearningPlanViewModel learning)
+                {
+                    learning.RequireReloadAfterApproval();
+                }
+                else if (kind == PlanChangeKind.Review && entry.ViewModel is ReviewPlanViewModel review)
+                {
+                    review.RequireReloadAfterApproval();
+                }
+            }
+        }
+
+        private void OnApprovalPageChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(PendingPlanChangesViewModel.IsBusy) && ReferenceEquals(sender, CurrentPage))
+            {
+                OnPropertyChanged(nameof(CanGoBack));
+            }
+        }
+
+        /// <inheritdoc />
         public async Task OpenImportInboxAsync(
             LearningLanguage language,
             CancellationToken cancellationToken = default)
@@ -579,9 +636,15 @@ namespace Dictation.Presentation.Navigation
                 // 设置返回保留未保存表单；列表和工作台仍通过原有恢复入口刷新业务数据。
                 var preserveForm = currentEntry?.ViewModel is SettingsViewModel
                     && previousEntry.ViewModel is LearningPlanViewModel or KanaPlanViewModel or McpSettingsViewModel;
-                if (previousEntry.ResumeAsync is not null && !preserveForm)
+                Func<CancellationToken, Task>? resume = previousEntry.ViewModel switch
                 {
-                    await previousEntry.ResumeAsync(cancellationToken);
+                    LearningPlanViewModel { IsApprovalReloadRequired: true } learning => learning.RefreshAsync,
+                    ReviewPlanViewModel { IsApprovalReloadRequired: true } review => review.RefreshAsync,
+                    _ => preserveForm ? null : previousEntry.ResumeAsync
+                };
+                if (resume is not null)
+                {
+                    await resume(cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                 }
 
@@ -675,7 +738,7 @@ namespace Dictation.Presentation.Navigation
         private bool TryPrepareForwardNavigation()
         {
             EnsureInitialized();
-            if (navigationOperationPending)
+            if (navigationOperationPending || IsApprovalPageBusy)
             {
                 return false;
             }
@@ -701,6 +764,7 @@ namespace Dictation.Presentation.Navigation
                 case KanaPlanViewModel kanaPlan: kanaPlan.CancelOperation(); break;
                 case McpSettingsViewModel mcpSettings: mcpSettings.CancelOperation(); break;
                 case SettingsViewModel settings: settings.CancelOperation(); break;
+                case PendingPlanChangesViewModel pendingPlans: pendingPlans.CancelConfirmation(); break;
                 case KanaSessionViewModel kanaSession: kanaSession.CancelOperation(leavingPage); break;
             }
         }

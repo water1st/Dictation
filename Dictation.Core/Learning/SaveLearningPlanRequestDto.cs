@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Dictation.Core.Configuration;
 
 namespace Dictation.Core.Learning
@@ -5,14 +6,15 @@ namespace Dictation.Core.Learning
     /// <summary>
     /// 表示保存学习计划时提交的全部选项。
     /// </summary>
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed record SaveLearningPlanRequestDto(
-        LearningLanguage Language,
-        int DailyNewTarget,
-        int SessionWordLimit,
-        LearningSelectionMode SelectionMode,
-        EnglishFormLabelMode EnglishFormLabelMode,
+        [property: JsonRequired] LearningLanguage Language,
+        [property: JsonRequired] int DailyNewTarget,
+        [property: JsonRequired] int SessionWordLimit,
+        [property: JsonRequired] LearningSelectionMode SelectionMode,
+        [property: JsonRequired] EnglishFormLabelMode EnglishFormLabelMode,
         string? EnglishExampleSourceSenseId,
-        IReadOnlyList<string> FormCodes,
-        IReadOnlyList<LearningChannel> Channels,
-        IReadOnlyList<LearningOutputMode> OutputModes);
+        [property: JsonRequired] IReadOnlyList<string> FormCodes,
+        [property: JsonRequired] IReadOnlyList<LearningChannel> Channels,
+        [property: JsonRequired] IReadOnlyList<LearningOutputMode> OutputModes);
 }

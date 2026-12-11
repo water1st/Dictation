@@ -19,9 +19,10 @@ namespace Dictation.Presentation.Mcp
     {
         /// <summary>说明支持语言、导入确认流程与禁止能力。</summary>
         [McpServerTool(Name = "dictation_capabilities", ReadOnly = true, OpenWorld = false)]
-        [Description("查询能力与流程：只支持Japanese／English源语言检索，整组导入先进入收件箱，由用户决定学习、复习或丢弃。不能直接确认、删除或修改进度。")]
+        [Description("查询能力与流程。整组导入先进入收件箱，学习和复习计划可提交待审批候选。应用计划、确认导入、删除及进度写入不向 MCP 开放。")]
         public CallToolResult Capabilities() => McpToolResultMapper.Success(new { Languages = new[] { "Japanese", "English" }, UserConfirmationRequired = true,
-            WholeWordGroup = true, ChineseReverseLookup = false, DirectConfirmation = false, DirectProgressWrite = false });
+            WholeWordGroup = true, ChineseReverseLookup = false, DirectConfirmation = false, DirectProgressWrite = false,
+            PlanDrafts = true, PlanApprovalRequired = true, DirectPlanWrite = false });
 
         /// <summary>按源语言正向查询离线中文义项及稳定选择标识。</summary>
         /// <param name="language">Japanese或English。</param>

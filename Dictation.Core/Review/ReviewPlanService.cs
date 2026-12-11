@@ -34,11 +34,7 @@ namespace Dictation.Core.Review
             var plan = await dataAccessor.GetPlanAsync(language.ToString(), cancellationToken);
             if (plan is null)
             {
-                return new ReviewPlanDto(language, 20, 20, ReviewRangeMode.All, Array.Empty<string>(),
-                    language == LearningLanguage.Japanese ? new[] { "Dictionary" } : new[] { "Base" },
-                    new[] { LearningChannel.MeaningWriting, LearningChannel.Dictation },
-                    language == LearningLanguage.Japanese ? new[] { LearningOutputMode.Kana, LearningOutputMode.Kanji } : new[] { LearningOutputMode.Latin },
-                    EnglishFormLabelMode.GrammarName, null, timeProvider.GetUtcNow(), null);
+                return CreateDefault(language);
             }
             var mapped = ReviewPlanMapper.ToDto(plan, null);
             return mapped with { EnglishExampleParadigm = await ResolveExampleAsync(mapped.EnglishFormLabelMode, mapped.EnglishExampleSourceSenseId, mapped.FormCodes, cancellationToken) };
@@ -46,6 +42,26 @@ namespace Dictation.Core.Review
 
         /// <inheritdoc/>
         public async Task<ReviewPlanDto> SaveAsync(SaveReviewPlanRequestDto request, CancellationToken cancellationToken = default)
+        {
+            var (plan, example) = await PrepareSaveAsync(request, cancellationToken);
+            // SQL 在保存事务中校验实际组归属，避免 UI 勾选之后词组被删除或移库造成半保存。
+            await dataAccessor.SavePlanAsync(plan, cancellationToken);
+            return ReviewPlanMapper.ToDto(plan, example);
+        }
+
+        /// <summary>生成尚未保存时使用的默认复习计划。</summary>
+        internal ReviewPlanDto CreateDefault(LearningLanguage language)
+        {
+            return new ReviewPlanDto(language, 20, 20, ReviewRangeMode.All, Array.Empty<string>(),
+                language == LearningLanguage.Japanese ? new[] { "Dictionary" } : new[] { "Base" },
+                new[] { LearningChannel.MeaningWriting, LearningChannel.Dictation },
+                language == LearningLanguage.Japanese ? new[] { LearningOutputMode.Kana, LearningOutputMode.Kanji } : new[] { LearningOutputMode.Latin },
+                EnglishFormLabelMode.GrammarName, null, timeProvider.GetUtcNow(), null);
+        }
+
+        /// <summary>使用正式保存的校验与规范化逻辑准备候选计划，不写入数据库。</summary>
+        internal async Task<(ReviewPlanPo Plan, EnglishExampleParadigmDto? Example)> PrepareSaveAsync(
+            SaveReviewPlanRequestDto request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request);
             cancellationToken.ThrowIfCancellationRequested();
@@ -77,9 +93,7 @@ namespace Dictation.Core.Review
             };
             var example = await ResolveExampleAsync(normalized.EnglishFormLabelMode, normalized.EnglishExampleSourceSenseId, normalized.FormCodes, cancellationToken);
             var plan = ReviewPlanMapper.ToPo(normalized, timeProvider.GetUtcNow());
-            // SQL 在保存事务中校验实际组归属，避免 UI 勾选之后词组被删除或移库造成半保存。
-            await dataAccessor.SavePlanAsync(plan, cancellationToken);
-            return ReviewPlanMapper.ToDto(plan, example);
+            return (plan, example);
         }
 
         /// <inheritdoc/>

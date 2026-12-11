@@ -6,7 +6,7 @@
 
 本节记录 SQLite 用户数据库最终有效的字段、类型和约束。数据库定义以实际迁移执行结果为准。
 
-**迁移定义来源**：`Dictation.DataAccess/Runtime/SchemaMigrationRunner.cs`；`Dictation.DataAccess/Kana/KanaSchemaMigration.cs`；`Dictation.DataAccess/Statistics/StatisticsSchemaMigration.cs`；`Dictation.DataAccess/Statistics/LearningCompletionHistoryMigration.cs`。
+**迁移定义来源**：`Dictation.DataAccess/Runtime/SchemaMigrationRunner.cs`；`Dictation.DataAccess/Kana/KanaSchemaMigration.cs`；`Dictation.DataAccess/Statistics/StatisticsSchemaMigration.cs`；`Dictation.DataAccess/Statistics/LearningCompletionHistoryMigration.cs`；`Dictation.DataAccess/Approvals/PendingPlanChangeMigration.cs`。
 
 ### DailyPlanSnapshots
 
@@ -379,6 +379,23 @@
 | 外键：`SessionId`、`WordGroupId` → `LearningSessionGroups`（`SessionId`、`WordGroupId`）；被引用记录删除时级联删除 |
 | 外键：`WordGroupId`、`MemberId`、`FormCode` → `LearningFormStates`（`WordGroupId`、`MemberId`、`FormCode`）；被引用记录删除时级联删除 |
 
+
+### PendingPlanChanges
+
+| 字段 | 类型 | 可空 | 默认值 | 键与约束 | 注释 |
+|---|---|---|---|---|---|
+| RequestId | TEXT | 否 | — | 主键 | 稳定请求标识 |
+| Kind | TEXT | 否 | — | Learning、Review | 计划类别 |
+| Language | TEXT | 否 | — | Japanese、English | 计划语言 |
+| Source | TEXT | 否 | — | MCP | 请求来源 |
+| Status | TEXT | 否 | — | Pending、Applied、Rejected、Conflict | 审批状态 |
+| BaselineJson | TEXT | 否 | — | 有效 JSON | 提交时的持久化计划快照，未保存时记录 JSON null |
+| ProposalJson | TEXT | 否 | — | 有效 JSON | 规范化后的候选计划选项 |
+| ChangesJson | TEXT | 否 | — | 有效 JSON | 待审核的字段级旧值和新值 |
+| RequestedAtUtc | TEXT | 否 | — | — | UTC 提交时间 |
+| DecidedAtUtc | TEXT | 是 | — | 仅 Pending 时为空 | UTC 处理时间 |
+
+`IX_PendingPlanChanges_RequestedAt` 按 RequestedAtUtc 降序和 RequestId 建索引。部分索引 `IX_PendingPlanChanges_PendingTarget` 在 Pending 记录上按 Kind、Language 建索引。
 
 ### ReviewAnswerAttempts
 

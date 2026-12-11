@@ -210,7 +210,8 @@ namespace Dictation.Presentation.ViewModels
             set => SetField(ref scrollOffset, value);
         }
         public bool IsLibraryEmpty => libraryLoaded && LibraryItems.Count == 0;
-        public bool CanSave => isInitialized && !IsBusy
+        internal bool IsApprovalReloadRequired { get; private set; }
+        public bool CanSave => isInitialized && !IsBusy && !IsApprovalReloadRequired
             && DailyNewTarget is >= 1 and <= 500 && SessionWordLimit is >= 1 and <= 500
             && FormOptions.Any(option => option.IsSelected)
             && ChannelOptions.Any(option => option.IsSelected)
@@ -331,6 +332,13 @@ namespace Dictation.Presentation.ViewModels
         public Task RefreshPreservingStateAsync(CancellationToken cancellationToken = default)
         {
             return RefreshAsync(cancellationToken);
+        }
+
+        /// <summary>旧表单必须重新加载后才能保存或开始学习。</summary>
+        internal void RequireReloadAfterApproval()
+        {
+            IsApprovalReloadRequired = true;
+            NotifyCommands();
         }
 
         /// <summary>
@@ -501,7 +509,8 @@ namespace Dictation.Presentation.ViewModels
             var plan = await learningPlanEditor.LoadAsync(selectedLanguage, cancellationToken);
             ApplyPlan(plan);
             await RefreshLibraryAsync(cancellationToken);
-            StatusMessage = null;
+            StatusMessage = IsApprovalReloadRequired ? "已加载审批后的学习计划。" : null;
+            IsApprovalReloadRequired = false;
         }
 
         /// <summary>
@@ -550,6 +559,10 @@ namespace Dictation.Presentation.ViewModels
 
         private async Task SaveCoreAsync(CancellationToken cancellationToken)
         {
+            if (IsApprovalReloadRequired)
+            {
+                throw new InvalidOperationException("学习计划已通过审批更新，请先重新加载。");
+            }
             var request = CreateSaveRequest();
             var saved = await learningPlanEditor.SaveAsync(request, cancellationToken);
             ApplyPlan(saved);

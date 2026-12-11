@@ -1,5 +1,7 @@
+using Dictation.Core.Approvals;
 using Dictation.Core.Configuration;
 using Dictation.Core.Learning;
+using Dictation.Core.Review;
 using Dictation.Presentation.Mcp;
 using Dictation.Presentation.Navigation;
 using Dictation.Presentation.Shell;
@@ -165,6 +167,95 @@ namespace Dictation.Tests.Presentation
             nav.CompleteTransition();
             Assert.IsType<LandingViewModel>(nav.CurrentPage);
             Assert.False(nav.CanGoBack);
+        }
+
+        [Theory]
+        [InlineData(true, LearningLanguage.Japanese)]
+        [InlineData(false, LearningLanguage.Japanese)]
+        [InlineData(true, LearningLanguage.English)]
+        [InlineData(false, LearningLanguage.English)]
+        public async Task ApplyingPlan_WhileSettingsCameFromEditor_UpdatesOnlyTheMatchingPlan(bool learning,
+            LearningLanguage approvalLanguage)
+        {
+            using var directory = new TemporaryDirectory();
+            using var provider = await CreateProviderAsync(directory.Path);
+            var nav = provider.GetRequiredService<NavigationService>();
+            var root = provider.GetRequiredService<LandingViewModel>();
+            var requests = provider.GetRequiredService<IPendingPlanRequests>();
+            nav.InitializeHome(root);
+            await root.SelectLanguageAsync(LearningLanguage.Japanese, Token);
+            nav.CompleteTransition();
+            if (learning)
+            {
+                await nav.OpenLearningPlanAsync(LearningLanguage.Japanese, Token);
+            }
+            else
+            {
+                await nav.OpenReviewPlanAsync(LearningLanguage.Japanese, Token);
+            }
+            nav.CompleteTransition();
+            var initialPage = nav.CurrentPage;
+            if (initialPage is LearningPlanViewModel learningPlan)
+            {
+                learningPlan.SessionWordLimit = 18;
+            }
+            else
+            {
+                Assert.IsType<ReviewPlanViewModel>(initialPage).SessionWordLimit = 18;
+            }
+
+            var forms = new[] { approvalLanguage == LearningLanguage.Japanese ? "Dictionary" : "Base" };
+            var channels = new[] { LearningChannel.MeaningWriting };
+            var outputs = new[] { approvalLanguage == LearningLanguage.Japanese ? LearningOutputMode.Kana : LearningOutputMode.Latin };
+            var candidate = learning
+                ? await requests.SubmitAsync(new SaveLearningPlanRequestDto(approvalLanguage, 34, 20,
+                    LearningSelectionMode.Random, EnglishFormLabelMode.GrammarName, null, forms, channels, outputs), Token)
+                : await requests.SubmitAsync(new SaveReviewPlanRequestDto(approvalLanguage, 34, 20, ReviewRangeMode.All,
+                    [], forms, channels, outputs, EnglishFormLabelMode.GrammarName, null), Token);
+
+            await nav.OpenSettingsAsync(Token);
+            nav.CompleteTransition();
+            await nav.OpenPendingPlansAsync(LearningLanguage.Japanese, Token);
+            nav.CompleteTransition();
+            var approvals = Assert.IsType<PendingPlanChangesViewModel>(nav.CurrentPage);
+            approvals.SelectedRequest = Assert.Single(approvals.Requests, item => item.RequestId == candidate.RequestId);
+            approvals.BeginApply();
+            await approvals.ConfirmAsync(Token);
+            Assert.Equal(PlanChangeStatus.Applied, approvals.SelectedRequest?.Status);
+
+            await nav.GoBackAsync(Token);
+            nav.CompleteTransition();
+            await nav.GoBackAsync(Token);
+            nav.CompleteTransition();
+            Assert.Same(initialPage, nav.CurrentPage);
+
+            var matching = approvalLanguage == LearningLanguage.Japanese;
+            var expectedTarget = matching ? 34 : 20;
+            if (learning)
+            {
+                var editor = Assert.IsType<LearningPlanViewModel>(nav.CurrentPage);
+                Assert.Equal(expectedTarget, editor.DailyNewTarget);
+                Assert.Equal(matching ? 20 : 18, editor.SessionWordLimit);
+                if (matching)
+                {
+                    await editor.StartAsync(Token);
+                    var reader = provider.GetRequiredService<ILearningPlanReader>();
+                    Assert.Equal(34, (await reader.LoadAsync(LearningLanguage.Japanese, Token)).DailyNewTarget);
+                }
+            }
+            else
+            {
+                var editor = Assert.IsType<ReviewPlanViewModel>(nav.CurrentPage);
+                Assert.Equal(expectedTarget, editor.DailyReviewTarget);
+                Assert.Equal(matching ? 20 : 18, editor.SessionWordLimit);
+                if (matching)
+                {
+                    editor.SessionWordLimit = 25;
+                    await editor.SaveAsync(Token);
+                    var reader = provider.GetRequiredService<IReviewPlanReader>();
+                    Assert.Equal(34, (await reader.LoadAsync(LearningLanguage.Japanese, Token)).DailyReviewTarget);
+                }
+            }
         }
     }
 }

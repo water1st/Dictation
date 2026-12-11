@@ -87,6 +87,8 @@
                 </StackPanel>
                 <StackPanel>
 <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Mcp}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                    <Button Tag="{StaticResource InboxIconGeometry}" Content="待审批请求" Command="{Binding OpenPendingPlansCommand}"
+                            Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Margin="0,0,0,12" />
                     <views:McpSettingsPage DataContext="{Binding Mcp}" />
                 </StackPanel>
             </StackPanel>
