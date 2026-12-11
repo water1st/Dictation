@@ -1,6 +1,7 @@
 using System.Globalization;
 using Dapper;
 using Dictation.DataAccess.Runtime;
+using Microsoft.Data.Sqlite;
 
 namespace Dictation.DataAccess.Statistics
 {
@@ -58,7 +59,13 @@ namespace Dictation.DataAccess.Statistics
             cancellationToken.ThrowIfCancellationRequested();
             await using var connection = connections.CreateConnection();
             await connection.OpenAsync(cancellationToken);
-            return await connection.QuerySingleAsync<DailyCompletionCountsPo>(new CommandDefinition("""
+            return await ReadCompletionCountsAsync(connection, null, language, localDate, cancellationToken);
+        }
+
+        internal static Task<DailyCompletionCountsPo> ReadCompletionCountsAsync(SqliteConnection connection, SqliteTransaction? transaction,
+            string language, string localDate, CancellationToken cancellationToken)
+        {
+            return connection.QuerySingleAsync<DailyCompletionCountsPo>(new CommandDefinition("""
                 WITH LearningFacts AS (
                     SELECT WordGroupId,LocalDate FROM LearningCompletionDates
                     UNION SELECT WordGroupId,CompletedLocalDate FROM LearningGroupProgress WHERE CompletedLocalDate IS NOT NULL
@@ -72,7 +79,7 @@ namespace Dictation.DataAccess.Statistics
                   CASE WHEN @language='Japanese' THEN
                     (SELECT COUNT(DISTINCT KanaId) FROM KanaSessionItems WHERE IsCompleted=1 AND CompletedLocalDate=@localDate)
                     ELSE 0 END AS KanaCompleted;
-                """, new { language, localDate }, cancellationToken: cancellationToken));
+                """, new { language, localDate }, transaction, cancellationToken: cancellationToken));
         }
 
         /// <summary>读取某模式完成的不同组 ID，供业务层对可练与已完成范围求并集。</summary>

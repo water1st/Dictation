@@ -1,6 +1,7 @@
 using System.Globalization;
 using Dapper;
 using Dictation.DataAccess.Runtime;
+using Microsoft.Data.Sqlite;
 
 namespace Dictation.DataAccess.Statistics
 {
@@ -26,7 +27,13 @@ namespace Dictation.DataAccess.Statistics
             cancellationToken.ThrowIfCancellationRequested();
             await using var connection = connections.CreateConnection();
             await connection.OpenAsync(cancellationToken);
-            return await connection.QuerySingleAsync<LearningStatisticsCountsPo>(new CommandDefinition("""
+            return await ReadAsync(connection, null, language, localDate, cancellationToken);
+        }
+
+        internal static Task<LearningStatisticsCountsPo> ReadAsync(SqliteConnection connection, SqliteTransaction? transaction,
+            string language, string localDate, CancellationToken cancellationToken)
+        {
+            return connection.QuerySingleAsync<LearningStatisticsCountsPo>(new CommandDefinition("""
                 WITH Facts AS (
                     SELECT WordGroupId,LocalDate FROM LearningCompletionDates
                     UNION SELECT WordGroupId,CompletedLocalDate FROM LearningGroupProgress WHERE CompletedLocalDate IS NOT NULL
@@ -34,7 +41,7 @@ namespace Dictation.DataAccess.Statistics
                 SELECT COUNT(DISTINCT F.WordGroupId) AS LearnedGroupCount,
                     COUNT(DISTINCT CASE WHEN F.LocalDate=@localDate THEN F.WordGroupId END) AS TodayLearnedGroupCount
                 FROM Facts F JOIN WordGroups G ON G.WordGroupId=F.WordGroupId WHERE G.Language=@language;
-                """, new { language, localDate }, cancellationToken: cancellationToken));
+                """, new { language, localDate }, transaction, cancellationToken: cancellationToken));
         }
     }
 }

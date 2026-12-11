@@ -12,6 +12,7 @@ using Dictation.Presentation.ViewModels;
 using Dictation.Presentation.Views;
 using Dictation.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Path = System.IO.Path;
 
 namespace Dictation.Tests.Presentation
 {
@@ -20,6 +21,64 @@ namespace Dictation.Tests.Presentation
     {
         private static CancellationToken Token => TestContext.Current.CancellationToken;
         private static readonly DateTimeOffset Now = new(2026, 10, 12, 4, 0, 0, TimeSpan.Zero);
+
+        [Fact]
+        public Task Export_CanceledPath_DoesNotReadAReportOrCreateAFile() => WithVm(async (vm, reader) =>
+        {
+            reader.Read = (_, _) => throw new InvalidOperationException("取消导出时不应读取报告。");
+
+            await vm.ExportReportAsync(null, LearningReportFormat.Markdown, Token);
+
+            Assert.Equal("已取消导出。", vm.ReportExportStatus);
+            Assert.True(vm.CanExportReport);
+        });
+
+        [Fact]
+        public Task Export_LockedFile_ReportsFailureAndPreservesExistingContent() => WithVm(async (vm, _) =>
+        {
+            using var directory = new TemporaryDirectory();
+            var path = Path.Combine(directory.Path, "已有报告.md");
+            await File.WriteAllTextAsync(path, "原有报告", Token);
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                await vm.ExportReportAsync(path, LearningReportFormat.Markdown, Token);
+            }
+
+            Assert.Contains("导出失败", vm.ReportExportStatus);
+            Assert.Equal("原有报告", await File.ReadAllTextAsync(path, Token));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(directory.Path)));
+            Assert.True(vm.CanExportReport);
+        });
+
+        [Fact]
+        public Task Export_DuringRead_RejectsDuplicateAndWritesCompleteUtf8Report() => WithVm(async (vm, reader) =>
+        {
+            using var directory = new TemporaryDirectory();
+            var path = Path.Combine(directory.Path, "学习报告.md");
+            var duplicate = Path.Combine(directory.Path, "重复报告.md");
+            var reading = new TaskCompletionSource<LanguageStatisticsDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            reader.Read = (_, cancellationToken) => reading.Task.WaitAsync(cancellationToken);
+
+            var export = vm.ExportReportAsync(path, LearningReportFormat.Markdown, Token);
+            try
+            {
+                Assert.False(vm.CanExportReport);
+                await vm.ExportReportAsync(duplicate, LearningReportFormat.Markdown, Token);
+            }
+            finally
+            {
+                reading.TrySetResult(Data(LearningLanguage.English, 41));
+                await export;
+            }
+
+            Assert.False(File.Exists(duplicate));
+            Assert.Equal("学习报告已导出。", vm.ReportExportStatus);
+            Assert.True(vm.CanExportReport);
+            var report = new System.Text.UTF8Encoding(false, true).GetString(await File.ReadAllBytesAsync(path, Token));
+            Assert.StartsWith("# 学习报告", report);
+            Assert.Contains("| 累计已学 | 41 |", report);
+            Assert.Contains("移动", report);
+        });
 
         [Fact]
         public Task Refresh_UsesRealCountsAndKeepsPageLanguage() => ReviewPlanPageTests.RunStaAsync(async () =>

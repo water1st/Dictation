@@ -56,7 +56,14 @@
             <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding ReportErrorMessage}" Foreground="{DynamicResource ErrorBrush}" Margin="0,16,0,0" TextWrapping="Wrap" />
             <Border Margin="0,20,0,0" Padding="{DynamicResource ContentCardPadding}" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="24">
                 <StackPanel>
-                    <TextBlock Style="{DynamicResource SectionTitleTextStyle}" Text="词汇小结 · 按词组计数" />
+                    <DockPanel LastChildFill="True">
+                        <Button x:Name="ExportReportButton" DockPanel.Dock="Right" Tag="{StaticResource SaveIconGeometry}"
+                                Content="导出学习报告" IsEnabled="{Binding CanExportReport}" Click="OnExportReportClick" />
+                        <TextBlock Style="{DynamicResource SectionTitleTextStyle}" Text="词汇小结 · 按词组计数"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="{Binding ReportExportStatus}"
+                               AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
                     <UniformGrid Columns="5" Margin="0,16,0,0">
                         <StackPanel Margin="0,0,12,12"><TextBlock Style="{DynamicResource BodyTextStyle}" Text="累计已学" /><TextBlock Style="{DynamicResource StatisticValueTextStyle}" x:Name="LearnedCount" Text="{Binding Report.LearnedGroupCount}" /></StackPanel>
                         <StackPanel Margin="0,0,12,12"><TextBlock Style="{DynamicResource BodyTextStyle}" Text="今日学习" /><TextBlock Style="{DynamicResource StatisticValueTextStyle}" x:Name="TodayLearnedCount" Text="{Binding Report.TodayLearnedGroupCount}" /></StackPanel>

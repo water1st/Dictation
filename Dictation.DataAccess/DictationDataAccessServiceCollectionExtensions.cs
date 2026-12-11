@@ -31,6 +31,7 @@ namespace Dictation.DataAccess
             services.AddSingleton(applicationPaths);
             services.AddSingleton<SqliteConnectionFactory>();
             services.AddSingleton<Dictation.DataAccess.Statistics.DailyCheckInDataAccessor>();
+            services.AddSingleton<Dictation.DataAccess.Statistics.LanguageStatisticsSnapshotDataAccessor>();
             services.AddSingleton<WrongAnswerDataAccessor>();
             services.AddSingleton<KanaPlanDataAccessor>();
             services.AddSingleton<KanaSessionDataAccessor>();

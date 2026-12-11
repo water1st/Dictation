@@ -15,7 +15,7 @@ namespace Dictation.Tests.Infrastructure
         internal SqliteConnectionFactory Connections => Services.GetRequiredService<SqliteConnectionFactory>();
         internal const string Today = "2026-10-12";
 
-        internal static async Task<StatisticsTestHost> CreateAsync()
+        internal static async Task<StatisticsTestHost> CreateAsync(TimeProvider? clock = null)
         {
             var host = new StatisticsTestHost();
             try
@@ -23,7 +23,7 @@ namespace Dictation.Tests.Infrastructure
                 var services = new ServiceCollection();
                 services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
                 services.AddDictationDataAccess(host.directory.Path).AddDictationCore();
-                services.AddSingleton<TimeProvider>(host.Clock);
+                services.AddSingleton<TimeProvider>(clock ?? host.Clock);
                 host.Services = services.BuildServiceProvider();
                 var paths = host.Services.GetRequiredService<ApplicationPaths>();
                 paths.EnsureRuntimeDirectories();

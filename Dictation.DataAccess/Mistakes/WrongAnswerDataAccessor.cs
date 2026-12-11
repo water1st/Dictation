@@ -1,5 +1,6 @@
 using Dapper;
 using Dictation.DataAccess.Runtime;
+using Microsoft.Data.Sqlite;
 
 namespace Dictation.DataAccess.Mistakes
 {
@@ -25,6 +26,12 @@ namespace Dictation.DataAccess.Mistakes
             cancellationToken.ThrowIfCancellationRequested();
             await using var connection = connections.CreateConnection();
             await connection.OpenAsync(cancellationToken);
+            return await ReadAsync(connection, null, language, cancellationToken);
+        }
+
+        internal static async Task<IReadOnlyList<WrongAnswerObservationPo>> ReadAsync(SqliteConnection connection,
+            SqliteTransaction? transaction, string language, CancellationToken cancellationToken)
+        {
             var rows = await connection.QueryAsync<WrongAnswerObservationPo>(new CommandDefinition("""
                 WITH Observations AS (
                     SELECT Q.WordGroupId,Q.MemberId,Q.FormCode,Q.Channel,Q.OutputMode,
@@ -57,7 +64,7 @@ namespace Dictation.DataAccess.Mistakes
                 LEFT JOIN ReviewFormMemories R ON R.MemberId=O.MemberId AND R.FormCode=O.FormCode
                 WHERE G.Language=@Language AND M.Language=@Language
                 ORDER BY O.AnsweredAtUtc DESC,O.WordGroupId,M.SourceSenseId,O.FormCode;
-                """, new { Language = language }, cancellationToken: cancellationToken));
+                """, new { Language = language }, transaction, cancellationToken: cancellationToken));
             return rows.ToArray();
         }
     }

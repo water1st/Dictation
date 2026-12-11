@@ -1,6 +1,7 @@
 using Dictation.DataAccess.Importing;
 using Dictation.DataAccess.Runtime;
 using Dapper;
+using Microsoft.Data.Sqlite;
 
 namespace Dictation.DataAccess.Review
 {
@@ -33,6 +34,14 @@ namespace Dictation.DataAccess.Review
             await connection.OpenAsync(cancellationToken);
             // 延迟只读事务保证组、成员、记忆来自同一快照，不提前取得写锁。
             await using var transaction = connection.BeginTransaction(deferred: true);
+            var result = await ReadAsync(connection, transaction, language, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+
+        internal async Task<ReviewLibrarySnapshotPo> ReadAsync(SqliteConnection connection, SqliteTransaction transaction,
+            string language, CancellationToken cancellationToken)
+        {
             var rows = (await connection.QueryAsync<ReviewLibraryGroupRow>(new CommandDefinition(
                 """
                 SELECT WordGroupId, Language, AnchorSourceSenseId, Placement, CreatedAtUtc
@@ -53,7 +62,6 @@ namespace Dictation.DataAccess.Review
                 WHERE Groups.Language = @Language AND Groups.Placement = 'Review';
                 """, new { Language = language }, transaction, cancellationToken: cancellationToken))).ToArray();
             cancellationToken.ThrowIfCancellationRequested();
-            await transaction.CommitAsync(cancellationToken);
             return new ReviewLibrarySnapshotPo(ReviewLibrarySnapshotMapper.ToGroups(rows, members), memories);
         }
     }

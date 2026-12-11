@@ -37,7 +37,8 @@ namespace Dictation.Presentation.Mcp
             services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<McpHostedService>());
             services.AddMcpServer().WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
                 .WithTools<DictationMcpTools>()
-                .WithTools<DictationLearningMcpTools>();
+                .WithTools<DictationLearningMcpTools>()
+                .WithTools<LearningReportMcpTools>();
             services.PostConfigure<McpServerOptions>(options =>
             {
                 if (options.ToolCollection is null)
