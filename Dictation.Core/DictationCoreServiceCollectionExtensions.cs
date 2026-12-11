@@ -1,3 +1,4 @@
+using Dictation.Core.Approvals;
 using Dictation.Core.Practice;
 using Dictation.Core.Configuration;
 using Dictation.Core.Importing;
@@ -67,6 +68,9 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddSingleton<KanaDailyAvailabilityService>();
             services.AddSingleton(Random.Shared);
             services.AddSingleton<PracticePlanOptionValidator>();
+            services.AddSingleton<PendingPlanChangeService>();
+            services.AddSingleton<IPendingPlanRequests>(provider => provider.GetRequiredService<PendingPlanChangeService>());
+            services.AddSingleton<IPendingPlanApprovals>(provider => provider.GetRequiredService<PendingPlanChangeService>());
             services.AddSingleton<EnglishExampleParadigmResolver>();
             services.AddSingleton<LearningPlanService>();
             services.AddSingleton<ILearningPlanReader>(serviceProvider =>

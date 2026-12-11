@@ -48,7 +48,8 @@ namespace Dictation.Tests.DataAccess
             await host.SeedLearningAsync("known");
             await host.ExecuteAsync("""
                 DROP TABLE LearningCompletionDates;
-                DELETE FROM SchemaMigrations WHERE Version=15;
+                DROP TABLE PendingPlanChanges;
+                DELETE FROM SchemaMigrations WHERE Version>=15;
                 INSERT INTO WordGroups VALUES('pending','Japanese','pending','Learning','2026-10-01T00:00:00Z');
                 INSERT INTO LearningGroupProgress VALUES('pending','Japanese','2026-10-12',NULL);
                 """);
