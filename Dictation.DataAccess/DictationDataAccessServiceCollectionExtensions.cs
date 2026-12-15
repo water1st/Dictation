@@ -1,3 +1,4 @@
+using Dictation.DataAccess.Approvals;
 using Dictation.DataAccess.Runtime;
 using Dictation.DataAccess.Importing;
 using Dictation.DataAccess.Learning;
@@ -30,6 +31,7 @@ namespace Dictation.DataAccess
             var applicationPaths = new ApplicationPaths(applicationRootDirectory);
             services.AddSingleton(applicationPaths);
             services.AddSingleton<SqliteConnectionFactory>();
+            services.AddSingleton<PendingPlanChangeDataAccessor>();
             services.AddSingleton<Dictation.DataAccess.Statistics.DailyCheckInDataAccessor>();
             services.AddSingleton<Dictation.DataAccess.Statistics.LanguageStatisticsSnapshotDataAccessor>();
             services.AddSingleton<WrongAnswerDataAccessor>();

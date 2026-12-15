@@ -8,11 +8,13 @@ namespace Dictation.Presentation.ViewModels
     /// <summary>持有设置分类和临时目标语言，复用现有主题及 MCP 能力。</summary>
     public sealed class SettingsViewModel : INotifyPropertyChanged
     {
-        public SettingsViewModel(HomeViewModel home, IHomeNavigation navigation, McpSettingsViewModel mcp)
+        public SettingsViewModel(HomeViewModel home, IHomeNavigation navigation, McpSettingsViewModel mcp,
+            IPendingPlanNavigation pendingPlans)
         {
             ArgumentNullException.ThrowIfNull(home);
             ArgumentNullException.ThrowIfNull(navigation);
             ArgumentNullException.ThrowIfNull(mcp);
+            ArgumentNullException.ThrowIfNull(pendingPlans);
             Home = home;
             Mcp = mcp;
             SettingsTargetLanguage = home.SelectedLanguage;
@@ -24,6 +26,7 @@ namespace Dictation.Presentation.ViewModels
             SelectEnglishTargetCommand = new AsyncCommand(() => SelectTargetLanguageAsync(LearningLanguage.English));
             OpenTextImportCommand = new AsyncCommand(() => navigation.OpenTextImportAsync(SettingsTargetLanguage));
             OpenImportInboxCommand = new AsyncCommand(() => navigation.OpenImportInboxAsync(SettingsTargetLanguage));
+            OpenPendingPlansCommand = new AsyncCommand(() => pendingPlans.OpenPendingPlansAsync(SettingsTargetLanguage));
             OpenLearningPlanCommand = new AsyncCommand(() => navigation.OpenLearningPlanAsync(SettingsTargetLanguage));
             OpenReviewPlanCommand = new AsyncCommand(() => navigation.OpenReviewPlanAsync(SettingsTargetLanguage));
         }
@@ -43,6 +46,7 @@ namespace Dictation.Presentation.ViewModels
         public ICommand SelectEnglishTargetCommand { get; }
         public ICommand OpenTextImportCommand { get; }
         public ICommand OpenImportInboxCommand { get; }
+        public ICommand OpenPendingPlansCommand { get; }
         public ICommand OpenLearningPlanCommand { get; }
         public ICommand OpenReviewPlanCommand { get; }
 

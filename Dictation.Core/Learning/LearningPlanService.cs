@@ -63,6 +63,15 @@ namespace Dictation.Core.Learning
             SaveLearningPlanRequestDto request,
             CancellationToken cancellationToken = default)
         {
+            var (plan, example) = await PrepareSaveAsync(request, cancellationToken);
+            await dataAccessor.SavePlanAsync(plan, cancellationToken);
+            return LearningPlanMapper.ToDto(plan, example);
+        }
+
+        /// <summary>使用正式保存的校验与规范化逻辑准备候选计划，不写入数据库。</summary>
+        internal async Task<(LearningPlanPo Plan, EnglishExampleParadigmDto? Example)> PrepareSaveAsync(
+            SaveLearningPlanRequestDto request, CancellationToken cancellationToken)
+        {
             ArgumentNullException.ThrowIfNull(request);
             cancellationToken.ThrowIfCancellationRequested();
             var normalized = ValidateAndNormalize(request);
@@ -74,8 +83,7 @@ namespace Dictation.Core.Learning
                         cancellationToken)
                     : null;
             var plan = LearningPlanMapper.ToPo(normalized, timeProvider.GetUtcNow());
-            await dataAccessor.SavePlanAsync(plan, cancellationToken);
-            return LearningPlanMapper.ToDto(plan, example);
+            return (plan, example);
         }
 
         /// <summary>
@@ -231,7 +239,7 @@ namespace Dictation.Core.Learning
         /// </summary>
         /// <param name="language">默认计划所属语言。</param>
         /// <returns>使用该语言默认词形与输出方式的未持久化计划。</returns>
-        private LearningPlanDto CreateDefault(LearningLanguage language)
+        internal LearningPlanDto CreateDefault(LearningLanguage language)
         {
             return new LearningPlanDto(
                 language,

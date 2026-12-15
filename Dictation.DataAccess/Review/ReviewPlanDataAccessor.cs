@@ -29,6 +29,12 @@ namespace Dictation.DataAccess.Review
             await connection.OpenAsync(cancellationToken);
             // 延迟只读事务保证主表与所有选项来自同一个快照，避免并发保存造成混合计划。
             using var transaction = connection.BeginTransaction(deferred: true);
+            return await ReadPlanAsync(connection, transaction, language, cancellationToken);
+        }
+
+        internal static async Task<ReviewPlanPo?> ReadPlanAsync(SqliteConnection connection,
+            System.Data.Common.DbTransaction transaction, string language, CancellationToken cancellationToken)
+        {
             var row = await connection.QuerySingleOrDefaultAsync<PlanRow>(new CommandDefinition(
                 "SELECT Language, DailyReviewTarget, SessionWordLimit, RangeMode, EnglishFormLabelMode, EnglishExampleSourceSenseId, UpdatedAtUtc FROM ReviewPlans WHERE Language = @Language;",
                 new { Language = language }, transaction, cancellationToken: cancellationToken));
@@ -64,16 +70,28 @@ namespace Dictation.DataAccess.Review
             await using var connection = connectionFactory.CreateConnection();
             await connection.OpenAsync(cancellationToken);
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-            if (plan.WordGroupIds.Count > 0)
+            await WritePlanAsync(connection, transaction, plan, cancellationToken);
+            // 任意子表写入失败时由事务释放回滚，旧计划与全部范围不会被部分替换。
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        /// <summary>校验候选范围内的词组归属，不修改复习计划。</summary>
+        public async Task ValidateScopeAsync(ReviewPlanPo plan, CancellationToken cancellationToken = default)
+        {
+            if (plan.WordGroupIds.Count == 0)
             {
-                var count = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
-                    "SELECT COUNT(*) FROM WordGroups WHERE Language = @Language AND Placement = 'Review' AND WordGroupId IN @Ids;",
-                    new { plan.Language, Ids = plan.WordGroupIds }, transaction, cancellationToken: cancellationToken));
-                if (count != plan.WordGroupIds.Count)
-                {
-                    throw new ArgumentException("选择中包含不存在、其他语言或非复习库词组。", nameof(plan));
-                }
+                return;
             }
+
+            await using var connection = connectionFactory.CreateConnection();
+            await connection.OpenAsync(cancellationToken);
+            await ValidateScopeAsync(connection, null, plan, cancellationToken);
+        }
+
+        internal static async Task WritePlanAsync(SqliteConnection connection,
+            System.Data.Common.DbTransaction transaction, ReviewPlanPo plan, CancellationToken cancellationToken)
+        {
+            await ValidateScopeAsync(connection, transaction, plan, cancellationToken);
             await connection.ExecuteAsync(new CommandDefinition(
                 """
                 INSERT INTO ReviewPlans (Language, DailyReviewTarget, SessionWordLimit, RangeMode,
@@ -94,8 +112,21 @@ namespace Dictation.DataAccess.Review
             await ReplaceValuesAsync(connection, transaction, "ReviewPlanChannels", "Channel", plan.Language, plan.Channels, cancellationToken);
             await ReplaceValuesAsync(connection, transaction, "ReviewPlanOutputs", "OutputMode", plan.Language, plan.OutputModes, cancellationToken);
             await ReplaceValuesAsync(connection, transaction, "ReviewPlanGroups", "WordGroupId", plan.Language, plan.WordGroupIds, cancellationToken);
-            // 任意子表写入失败时由事务释放回滚，旧计划与全部范围不会被部分替换。
-            await transaction.CommitAsync(cancellationToken);
+        }
+
+        private static async Task ValidateScopeAsync(SqliteConnection connection,
+            System.Data.Common.DbTransaction? transaction, ReviewPlanPo plan, CancellationToken cancellationToken)
+        {
+            if (plan.WordGroupIds.Count > 0)
+            {
+                var count = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                    "SELECT COUNT(*) FROM WordGroups WHERE Language = @Language AND Placement = 'Review' AND WordGroupId IN @Ids;",
+                    new { plan.Language, Ids = plan.WordGroupIds }, transaction, cancellationToken: cancellationToken));
+                if (count != plan.WordGroupIds.Count)
+                {
+                    throw new ArgumentException("选择中包含不存在、其他语言或非复习库词组。", nameof(plan));
+                }
+            }
         }
 
         /// <summary>删除当前语言 Review 整组及其关联状态，原子收尾仅剩已完成词组的会话。</summary>
@@ -153,7 +184,7 @@ namespace Dictation.DataAccess.Review
         /// <param name="language">读取的计划语言。</param>
         /// <param name="cancellationToken">取消读取的令牌。</param>
         /// <returns>按保存顺序排列的子表值。</returns>
-        private static async Task<IReadOnlyList<string>> ReadValuesAsync(SqliteConnection connection, SqliteTransaction transaction,
+        private static async Task<IReadOnlyList<string>> ReadValuesAsync(SqliteConnection connection, System.Data.Common.DbTransaction transaction,
             string table, string column, string language, CancellationToken cancellationToken) =>
             (await connection.QueryAsync<string>(new CommandDefinition(
                 $"SELECT {column} FROM {table} WHERE Language = @Language ORDER BY SortOrder;",

@@ -43,30 +43,8 @@ namespace Dictation.DataAccess.Learning
             {
                 await using var connection = connectionFactory.CreateConnection();
                 await connection.OpenAsync(cancellationToken);
-                var row = await connection.QuerySingleOrDefaultAsync<PlanRow>(new CommandDefinition(
-                    """
-                    SELECT Language, DailyNewTarget, SessionWordLimit, SelectionMode,
-                           EnglishFormLabelMode, EnglishExampleSourceSenseId, UpdatedAtUtc
-                    FROM LearningPlans WHERE Language = @Language;
-                    """,
-                    new { Language = language },
-                    cancellationToken: cancellationToken));
-                if (row is null)
-                {
-                    return null;
-                }
-
-                return new LearningPlanPo(
-                    row.Language,
-                    row.DailyNewTarget,
-                    row.SessionWordLimit,
-                    row.SelectionMode,
-                    row.EnglishFormLabelMode,
-                    row.EnglishExampleSourceSenseId,
-                    await ReadValuesAsync(connection, "LearningPlanForms", "FormCode", language, cancellationToken),
-                    await ReadValuesAsync(connection, "LearningPlanChannels", "Channel", language, cancellationToken),
-                    await ReadValuesAsync(connection, "LearningPlanOutputs", "OutputMode", language, cancellationToken),
-                    ParseDateTime(row.UpdatedAtUtc, "LearningPlans.UpdatedAtUtc"));
+                using var transaction = connection.BeginTransaction(deferred: true);
+                return await ReadPlanAsync(connection, transaction, language, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -102,37 +80,7 @@ namespace Dictation.DataAccess.Learning
                 await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
                 try
                 {
-                    await connection.ExecuteAsync(new CommandDefinition(
-                        """
-                        INSERT INTO LearningPlans (
-                            Language, DailyNewTarget, SessionWordLimit, SelectionMode,
-                            EnglishFormLabelMode, EnglishExampleSourceSenseId, UpdatedAtUtc)
-                        VALUES (
-                            @Language, @DailyNewTarget, @SessionWordLimit, @SelectionMode,
-                            @EnglishFormLabelMode, @EnglishExampleSourceSenseId, @UpdatedAtUtc)
-                        ON CONFLICT(Language) DO UPDATE SET
-                            DailyNewTarget = excluded.DailyNewTarget,
-                            SessionWordLimit = excluded.SessionWordLimit,
-                            SelectionMode = excluded.SelectionMode,
-                            EnglishFormLabelMode = excluded.EnglishFormLabelMode,
-                            EnglishExampleSourceSenseId = excluded.EnglishExampleSourceSenseId,
-                            UpdatedAtUtc = excluded.UpdatedAtUtc;
-                        """,
-                        new
-                        {
-                            plan.Language,
-                            plan.DailyNewTarget,
-                            plan.SessionWordLimit,
-                            plan.SelectionMode,
-                            plan.EnglishFormLabelMode,
-                            plan.EnglishExampleSourceSenseId,
-                            UpdatedAtUtc = FormatDateTime(plan.UpdatedAtUtc)
-                        },
-                        transaction,
-                        cancellationToken: cancellationToken));
-                    await ReplaceValuesAsync(connection, transaction, "LearningPlanForms", "FormCode", plan.Language, plan.FormCodes, cancellationToken);
-                    await ReplaceValuesAsync(connection, transaction, "LearningPlanChannels", "Channel", plan.Language, plan.Channels, cancellationToken);
-                    await ReplaceValuesAsync(connection, transaction, "LearningPlanOutputs", "OutputMode", plan.Language, plan.OutputModes, cancellationToken);
+                    await WritePlanAsync(connection, transaction, plan, cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
                 }
                 catch
@@ -153,6 +101,71 @@ namespace Dictation.DataAccess.Learning
             {
                 throw new LearningPlanDataAccessException("保存学习计划失败，事务已回滚。", exception);
             }
+        }
+
+        internal static async Task<LearningPlanPo?> ReadPlanAsync(SqliteConnection connection,
+            System.Data.Common.DbTransaction transaction, string language, CancellationToken cancellationToken)
+        {
+            var row = await connection.QuerySingleOrDefaultAsync<PlanRow>(new CommandDefinition(
+                """
+                SELECT Language, DailyNewTarget, SessionWordLimit, SelectionMode,
+                       EnglishFormLabelMode, EnglishExampleSourceSenseId, UpdatedAtUtc
+                FROM LearningPlans WHERE Language = @Language;
+                """,
+                new { Language = language },
+                transaction, cancellationToken: cancellationToken));
+            if (row is null)
+            {
+                return null;
+            }
+
+            return new LearningPlanPo(
+                row.Language,
+                row.DailyNewTarget,
+                row.SessionWordLimit,
+                row.SelectionMode,
+                row.EnglishFormLabelMode,
+                row.EnglishExampleSourceSenseId,
+                await ReadValuesAsync(connection, transaction, "LearningPlanForms", "FormCode", language, cancellationToken),
+                await ReadValuesAsync(connection, transaction, "LearningPlanChannels", "Channel", language, cancellationToken),
+                await ReadValuesAsync(connection, transaction, "LearningPlanOutputs", "OutputMode", language, cancellationToken),
+                ParseDateTime(row.UpdatedAtUtc, "LearningPlans.UpdatedAtUtc"));
+        }
+
+        internal static async Task WritePlanAsync(SqliteConnection connection,
+            System.Data.Common.DbTransaction transaction, LearningPlanPo plan, CancellationToken cancellationToken)
+        {
+        await connection.ExecuteAsync(new CommandDefinition(
+            """
+            INSERT INTO LearningPlans (
+                Language, DailyNewTarget, SessionWordLimit, SelectionMode,
+                EnglishFormLabelMode, EnglishExampleSourceSenseId, UpdatedAtUtc)
+            VALUES (
+                @Language, @DailyNewTarget, @SessionWordLimit, @SelectionMode,
+                @EnglishFormLabelMode, @EnglishExampleSourceSenseId, @UpdatedAtUtc)
+            ON CONFLICT(Language) DO UPDATE SET
+                DailyNewTarget = excluded.DailyNewTarget,
+                SessionWordLimit = excluded.SessionWordLimit,
+                SelectionMode = excluded.SelectionMode,
+                EnglishFormLabelMode = excluded.EnglishFormLabelMode,
+                EnglishExampleSourceSenseId = excluded.EnglishExampleSourceSenseId,
+                UpdatedAtUtc = excluded.UpdatedAtUtc;
+            """,
+            new
+            {
+                plan.Language,
+                plan.DailyNewTarget,
+                plan.SessionWordLimit,
+                plan.SelectionMode,
+                plan.EnglishFormLabelMode,
+                plan.EnglishExampleSourceSenseId,
+                UpdatedAtUtc = FormatDateTime(plan.UpdatedAtUtc)
+            },
+            transaction,
+            cancellationToken: cancellationToken));
+        await ReplaceValuesAsync(connection, transaction, "LearningPlanForms", "FormCode", plan.Language, plan.FormCodes, cancellationToken);
+        await ReplaceValuesAsync(connection, transaction, "LearningPlanChannels", "Channel", plan.Language, plan.Channels, cancellationToken);
+        await ReplaceValuesAsync(connection, transaction, "LearningPlanOutputs", "OutputMode", plan.Language, plan.OutputModes, cancellationToken);
         }
 
         /// <summary>
@@ -365,6 +378,7 @@ namespace Dictation.DataAccess.Learning
 
         private static async Task<IReadOnlyList<string>> ReadValuesAsync(
             SqliteConnection connection,
+            System.Data.Common.DbTransaction transaction,
             string table,
             string column,
             string language,
@@ -373,6 +387,7 @@ namespace Dictation.DataAccess.Learning
             return (await connection.QueryAsync<string>(new CommandDefinition(
                 $"SELECT {column} FROM {table} WHERE Language = @Language ORDER BY SortOrder;",
                 new { Language = language },
+                transaction,
                 cancellationToken: cancellationToken))).ToArray();
         }
 

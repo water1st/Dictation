@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Dapper;
+using Dictation.Core.Approvals;
 using Dictation.Core.Configuration;
 using Dictation.Core.Importing;
 using Dictation.Core.Learning;
@@ -11,6 +12,7 @@ using Dictation.Core.Statistics;
 using Dictation.Core.Startup;
 using Dictation.DataAccess;
 using Dictation.DataAccess.Runtime;
+using Dictation.Presentation;
 using Dictation.Presentation.Mcp;
 using Dictation.Presentation.ViewModels;
 using Dictation.Tests.Infrastructure;
@@ -38,7 +40,7 @@ namespace Dictation.Tests.Mcp
             await using var transport = new HttpClientTransport(new() { Endpoint = environment.Endpoint, TransportMode = HttpTransportMode.StreamableHttp });
             await using var client = await McpClient.CreateAsync(transport, cancellationToken: Token);
             var tools = await client.ListToolsAsync(cancellationToken: Token);
-            Assert.Equal(new[] { "dictation_capabilities", "dictation_diagnostics", "dictation_import_prepare", "dictation_import_stage", "dictation_import_status", "dictation_learning_overview", "dictation_learning_report", "dictation_lexicon_search", "dictation_memory_details", "dictation_plans", "dictation_wrong_answer_history", "dictation_wrong_answers" }, tools.Select(tool => tool.Name).Order().ToArray());
+            Assert.Equal(new[] { "dictation_capabilities", "dictation_diagnostics", "dictation_import_prepare", "dictation_import_stage", "dictation_import_status", "dictation_learning_overview", "dictation_learning_plan_draft", "dictation_learning_plan_submit", "dictation_learning_report", "dictation_lexicon_search", "dictation_memory_details", "dictation_plan_change_status", "dictation_plans", "dictation_review_plan_draft", "dictation_review_plan_submit", "dictation_wrong_answer_history", "dictation_wrong_answers" }, tools.Select(tool => tool.Name).Order().ToArray());
             Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Description)));
             Assert.False(tools.Single(tool => tool.Name == "dictation_import_stage").JsonSchema.GetProperty("properties").TryGetProperty("sourceKind", out _));
             var lookup = await CallAsync(client, "dictation_lexicon_search", new() { ["language"] = language, ["query"] = query });
@@ -68,6 +70,67 @@ namespace Dictation.Tests.Mcp
             status = await CallAsync(client, "dictation_import_status", new() { ["batchId"] = batchId });
             Assert.Equal("Completed", status.GetProperty("status").GetString());
             Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM LearningQuestionAttempts;"));
+        }
+
+        [Fact]
+        public async Task PlanRequests_McpPreviewAndSubmit_OnlyDesktopConfirmationCanApply()
+        {
+            await using var environment = await EnvironmentAsync();
+            await environment.Control.ApplyAsync(new(true, environment.Port), Token);
+            await using var transport = new HttpClientTransport(new() { Endpoint = environment.Endpoint, TransportMode = HttpTransportMode.StreamableHttp });
+            await using var client = await McpClient.CreateAsync(transport, cancellationToken: Token);
+            var tools = await client.ListToolsAsync(cancellationToken: Token);
+            var draftTool = Assert.Single(tools, tool => tool.Name == "dictation_learning_plan_draft");
+            var submitTool = Assert.Single(tools, tool => tool.Name == "dictation_learning_plan_submit");
+            Assert.True(draftTool.ProtocolTool.Annotations?.ReadOnlyHint);
+            Assert.False(submitTool.ProtocolTool.Annotations?.ReadOnlyHint);
+            Assert.DoesNotContain(tools, tool => tool.Name.Contains("_apply") || tool.Name.Contains("_reject"));
+            var argument = new Dictionary<string, object?>
+            {
+                ["plan"] = new Dictionary<string, object?>
+                {
+                    ["language"] = "Japanese", ["dailyNewTarget"] = 31, ["sessionWordLimit"] = 20,
+                    ["selectionMode"] = "Random", ["englishFormLabelMode"] = "GrammarName",
+                    ["formCodes"] = new[] { "Dictionary" }, ["channels"] = new[] { "MeaningWriting" },
+                    ["outputModes"] = new[] { "Kana" }
+                }
+            };
+            var preview = await CallAsync(client, draftTool.Name, argument);
+            Assert.Contains(preview.GetProperty("changes").EnumerateArray(), change =>
+                change.GetProperty("field").GetString() == "dailyNewTarget" && change.GetProperty("newValue").GetString() == "31");
+            Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM PendingPlanChanges;"));
+
+            var malicious = new Dictionary<string, object?>((Dictionary<string, object?>)argument["plan"]!)
+            {
+                ["applyImmediately"] = true
+            };
+            var invalid = await client.CallToolAsync(submitTool.Name, new Dictionary<string, object?> { ["plan"] = malicious }, cancellationToken: Token);
+            Assert.True(invalid.IsError);
+            Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM PendingPlanChanges;"));
+
+            var request = await CallAsync(client, submitTool.Name, argument);
+            var id = request.GetProperty("requestId").GetGuid();
+            var statusQuery = new Dictionary<string, object?> { ["requestId"] = id.ToString("D") };
+            Assert.Equal("Pending", (await CallAsync(client, "dictation_plan_change_status", statusQuery)).GetProperty("status").GetString());
+            Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM LearningPlans;"));
+            Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM ReviewFormMemories;"));
+
+            using var scope = environment.Host.Services.CreateScope();
+            var approvals = scope.ServiceProvider.GetRequiredService<PendingPlanChangesViewModel>();
+            await approvals.RefreshAsync(Token);
+            approvals.SelectedRequest = Assert.Single(approvals.Requests);
+            Assert.Equal(id, approvals.SelectedRequest.RequestId);
+            Assert.Equal(PlanChangeStatus.Pending, approvals.SelectedRequest.Status);
+            approvals.BeginApply();
+            approvals.CancelConfirmation();
+            await approvals.ConfirmAsync(Token);
+            Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM LearningPlans;"));
+
+            approvals.BeginApply();
+            await approvals.ConfirmAsync(Token);
+            Assert.Equal("Applied", (await CallAsync(client, "dictation_plan_change_status", statusQuery)).GetProperty("status").GetString());
+            Assert.Equal(31L, await environment.ScalarAsync("SELECT DailyNewTarget FROM LearningPlans WHERE Language='Japanese';"));
+            Assert.Equal(0L, await environment.ScalarAsync("SELECT COUNT(*) FROM ReviewFormMemories;"));
         }
 
         [Theory]
@@ -549,7 +612,7 @@ namespace Dictation.Tests.Mcp
             var host = Host.CreateDefaultBuilder().ConfigureAppConfiguration(builder => builder.SetBasePath(directory.Path)
                 .AddDictationMcpConfiguration()).ConfigureServices(services =>
                 {
-                    services.AddDictationDataAccess(directory.Path).AddDictationCore().AddDictationMcp();
+                    services.AddDictationDataAccess(directory.Path).AddDictationCore().AddDictationMcp().AddDictationPresentation();
                     if (clock is not null) services.AddSingleton(clock);
                 }).Build();
             await host.Services.GetRequiredService<StartupInitializer>().InitializeAsync(Token);
