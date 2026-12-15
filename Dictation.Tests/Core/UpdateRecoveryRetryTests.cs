@@ -15,7 +15,7 @@ namespace Dictation.Tests.Core
             using var directory = new TemporaryDirectory();
             var root = Path.Combine(directory.Path, "app");
             Directory.CreateDirectory(Path.Combine(root, "Updater"));
-            var files = new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe" };
+            var files = new[] { "Dictation.exe", "Updater/Dictation.Updater.exe" };
             foreach (var file in files) File.WriteAllText(Path.Combine(root, file), "old-" + file);
             File.WriteAllText(Path.Combine(root, "package-manifest.json"), JsonSerializer.Serialize(new { version = "1.0.1", files }));
             var package = Path.Combine(directory.Path, "update.zip");

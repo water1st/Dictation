@@ -39,14 +39,14 @@ Dictation Application 是一个用于手写单词听写应用程序。用户可�
 - 确认已安装 Windows内置TTS或Edge浏览器
 
 ### 安装步骤
-[点击这里](https://github.com/water1st/Dictation/releases)下载最新版本的二进制包（Dictation.zip），解压到电脑后，运行`Dictation.Presentation.exe`即可
+[下载最新版本的二进制包（Dictation.zip）](https://github.com/water1st/Dictation/releases)，解压后运行 `Dictation.exe`。
 
 
 ## 使用说明
 ### 启动方式
-1.双击快捷方式或者运行`Dictation.Presentation.exe`即可启动程序
+1. 双击快捷方式或运行 `Dictation.exe` 启动程序。
 
-2.拖拽单词文件到快捷方式或拖拽到`Dictation.Presentation.exe`即可启动程序并导入单词
+2. 将单词文件拖到快捷方式或 `Dictation.exe` 上，可启动程序并导入单词。
 
 
 ### 主窗口 (MainWindow)

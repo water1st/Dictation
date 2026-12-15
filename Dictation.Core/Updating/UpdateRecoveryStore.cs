@@ -52,7 +52,7 @@ namespace Dictation.Core.Updating
             foreach (var files in new[] { record.PreviousFiles, record.NewFiles })
             {
                 if (!files.Contains(UpdatePackageValidator.ManifestName, StringComparer.OrdinalIgnoreCase)
-                    || !files.Contains("Dictation.Presentation.exe", StringComparer.OrdinalIgnoreCase)
+                    || !files.Contains("Dictation.exe", StringComparer.OrdinalIgnoreCase)
                     || files.Distinct(StringComparer.OrdinalIgnoreCase).Count() != files.Count)
                     throw new InvalidDataException("恢复记录的文件清单不完整或重复。");
                 foreach (var file in files)

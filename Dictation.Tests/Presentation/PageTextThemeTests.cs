@@ -122,8 +122,8 @@ namespace Dictation.Tests.Presentation
             foreach (var page in pages)
             {
                 var host = FormControlThemeTests.CreateHost(page);
-                host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation.Presentation;component/Theme/NavigationCards.xaml", UriKind.Relative) });
-                host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation.Presentation;component/Theme/ScrollBars.xaml", UriKind.Relative) });
+                host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation;component/Theme/NavigationCards.xaml", UriKind.Relative) });
+                host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation;component/Theme/ScrollBars.xaml", UriKind.Relative) });
                 host.Width = page.Width = 860;
                 page.Height = 556;
                 using var source = new HwndSource(new HwndSourceParameters("页面主题验收") { Width = 860, Height = 556 });

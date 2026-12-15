@@ -19,9 +19,9 @@ namespace Dictation.Tests.Core
             using var directory = new TemporaryDirectory();
             if (installedVersion is not null)
             {
-                File.WriteAllText(Path.Combine(directory.Path, "Dictation.Presentation.exe"), "program");
+                File.WriteAllText(Path.Combine(directory.Path, "Dictation.exe"), "program");
                 File.WriteAllText(Path.Combine(directory.Path, "package-manifest.json"), JsonSerializer.Serialize(new {
-                    version = installedVersion, files = new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe" } }));
+                    version = installedVersion, files = new[] { "Dictation.exe", "Updater/Dictation.Updater.exe" } }));
             }
             using var handler = new ReleaseHandler();
             using var github = new GitHubUpdateProvider(new HttpClient(handler));

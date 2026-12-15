@@ -19,7 +19,7 @@ namespace Dictation.Tests.Presentation
             Directory.CreateDirectory(Path.Combine(root, "Updater"));
             var old = new Dictionary<string, string>
             {
-                ["Dictation.Presentation.exe"] = "old-not-a-PE", ["Updater/Dictation.Updater.exe"] = "old-runner", ["obsolete.dll"] = "old-obsolete"
+                ["Dictation.exe"] = "old-not-a-PE", ["Updater/Dictation.Updater.exe"] = "old-runner", ["obsolete.dll"] = "old-obsolete"
             };
             foreach (var item in old) File.WriteAllText(Path.Combine(root, item.Key), item.Value);
             File.WriteAllText(Path.Combine(root, "package-manifest.json"), JsonSerializer.Serialize(new { version = "1.0.1", files = old.Keys.ToArray() }));
@@ -31,7 +31,7 @@ namespace Dictation.Tests.Presentation
             var package = Path.Combine(directory.Path, "update.zip");
             var next = new Dictionary<string, string>
             {
-                ["Dictation.Presentation.exe"] = "new-not-a-PE", ["Updater/Dictation.Updater.exe"] = "new-runner", ["added.dll"] = "new-added"
+                ["Dictation.exe"] = "new-not-a-PE", ["Updater/Dictation.Updater.exe"] = "new-runner", ["added.dll"] = "new-added"
             };
             using (var archive = new ZipArchive(File.Create(package), ZipArchiveMode.Create))
             {
@@ -63,6 +63,8 @@ namespace Dictation.Tests.Presentation
                 foreach (var name in new[] { "CONFIG", "DATA", "LOGS", "BACKUPS", "CACHE" })
                     Assert.Equal("user-" + name, File.ReadAllText(Path.Combine(root, name, "keep.bin")));
                 Assert.True(File.Exists(Path.Combine(root, "LOGS", "update.log")));
+                var log = File.ReadAllText(Path.Combine(root, "LOGS", "update.log"));
+                Assert.Contains(Path.Combine(root, "Dictation.exe"), log);
                 Assert.False(File.Exists(Path.Combine(root, "DATA", "UserData.db")));
             }
             finally

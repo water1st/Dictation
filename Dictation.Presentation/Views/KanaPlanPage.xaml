@@ -7,8 +7,8 @@
     <UserControl.Resources>
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Buttons.xaml" />
-            <ResourceDictionary Source="/Dictation.Presentation;component/Theme/FormControls.xaml" />
+            <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
+            <ResourceDictionary Source="/Dictation;component/Theme/FormControls.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <Style TargetType="CheckBox" BasedOn="{StaticResource FormCheckBoxStyle}">
             <Setter Property="Margin" Value="0,8,24,8" />

@@ -33,7 +33,7 @@ namespace Dictation.Tests.Core
             Directory.CreateDirectory(Path.Combine(root, "Updater"));
             Directory.CreateDirectory(outside);
             File.WriteAllText(Path.Combine(outside, "marker.txt"), "outside-user-file");
-            var files = new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe" };
+            var files = new[] { "Dictation.exe", "Updater/Dictation.Updater.exe" };
             foreach (var file in files) File.WriteAllText(Path.Combine(root, file), "old");
             File.WriteAllText(Path.Combine(root, "package-manifest.json"), JsonSerializer.Serialize(new { version = "1.0.1", files }));
             var package = Path.Combine(directory.Path, "update.zip");
@@ -60,7 +60,7 @@ namespace Dictation.Tests.Core
             try
             {
                 await Assert.ThrowsAsync<InvalidDataException>(() => new UpdateInstaller().ApplyAsync(request, TestContext.Current.CancellationToken));
-                Assert.Equal("old", File.ReadAllText(Path.Combine(root, "Dictation.Presentation.exe")));
+                Assert.Equal("old", File.ReadAllText(Path.Combine(root, "Dictation.exe")));
                 Assert.Equal("outside-user-file", File.ReadAllText(Path.Combine(outside, "marker.txt")));
                 Assert.Single(Directory.EnumerateFileSystemEntries(outside));
             }

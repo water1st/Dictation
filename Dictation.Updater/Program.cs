@@ -23,7 +23,7 @@ namespace Dictation.Updater
             root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
             if (root == Path.GetPathRoot(root) || !Directory.Exists(root)
                 || (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0
-                || !File.Exists(Path.Combine(root, "Dictation.Presentation.exe"))
+                || !File.Exists(Path.Combine(root, "Dictation.exe"))
                 || !File.Exists(Path.Combine(root, "package-manifest.json"))) return 1;
             builder.Services.AddDictationDataAccess(root).AddDictationCore();
             using var host = builder.Build();
@@ -101,7 +101,7 @@ namespace Dictation.Updater
         /// <returns>本次创建的主程序进程，调用方拥有句柄。</returns>
         private static Process StartApplication(string root, string? readyFile)
         {
-            var info = new ProcessStartInfo(Path.Combine(root, "Dictation.Presentation.exe"))
+            var info = new ProcessStartInfo(Path.Combine(root, "Dictation.exe"))
                 { UseShellExecute = false, WorkingDirectory = root };
             info.Environment.Remove("DICTATION_UPDATE_READY_FILE");
             if (readyFile is not null) info.Environment["DICTATION_UPDATE_READY_FILE"] = readyFile;

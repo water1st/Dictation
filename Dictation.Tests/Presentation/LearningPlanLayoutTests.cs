@@ -194,7 +194,7 @@ namespace Dictation.Tests.Presentation
             {
                 window.Resources.MergedDictionaries.Add(new ResourceDictionary
                 {
-                    Source = new Uri($"/Dictation.Presentation;component/Theme/{name}.xaml", UriKind.Relative)
+                    Source = new Uri($"/Dictation;component/Theme/{name}.xaml", UriKind.Relative)
                 });
             }
         }

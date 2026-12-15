@@ -270,10 +270,10 @@ namespace Dictation.Tests.Presentation
         internal static StackPanel CreateHost(UIElement child)
         {
             var host = new StackPanel { Width = 420 };
-            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation.Presentation;component/Theme/Typography.xaml", UriKind.Relative) });
-            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation.Presentation;component/Theme/Layout.xaml", UriKind.Relative) });
-            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation.Presentation;component/Theme/Buttons.xaml", UriKind.Relative) });
-            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation.Presentation;component/Theme/FormControls.xaml", UriKind.Relative) });
+            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation;component/Theme/Typography.xaml", UriKind.Relative) });
+            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation;component/Theme/Layout.xaml", UriKind.Relative) });
+            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation;component/Theme/Buttons.xaml", UriKind.Relative) });
+            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Dictation;component/Theme/FormControls.xaml", UriKind.Relative) });
             host.Children.Add(child);
             return host;
         }

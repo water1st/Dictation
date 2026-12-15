@@ -33,7 +33,7 @@ namespace Dictation.Core.Updating
         internal static UpdatePackageManifest ReadInstalled(string root)
         {
             EnsureNoLinks(root, ManifestName);
-            if (!File.Exists(Path.Combine(root, "Dictation.Presentation.exe")) || !File.Exists(Path.Combine(root, ManifestName)))
+            if (!File.Exists(Path.Combine(root, "Dictation.exe")) || !File.Exists(Path.Combine(root, ManifestName)))
                 throw new InvalidDataException("当前目录不是带文件清单的发行版本，请勿更新源码目录。");
             using var stream = File.OpenRead(Path.Combine(root, ManifestName));
             return ReadManifest(stream);
@@ -129,7 +129,7 @@ namespace Dictation.Core.Updating
                 var paths = manifest.Files.Select(ValidateRelativePath).ToArray();
                 if (paths.Distinct(StringComparer.OrdinalIgnoreCase).Count() != paths.Length
                     || paths.Contains(ManifestName, StringComparer.OrdinalIgnoreCase)
-                    || !paths.Contains("Dictation.Presentation.exe", StringComparer.OrdinalIgnoreCase)
+                    || !paths.Contains("Dictation.exe", StringComparer.OrdinalIgnoreCase)
                     || !paths.Contains("Updater/Dictation.Updater.exe", StringComparer.OrdinalIgnoreCase))
                     throw new InvalidDataException("更新清单缺少必要程序或存在重复路径。");
                 return manifest with { Files = paths };

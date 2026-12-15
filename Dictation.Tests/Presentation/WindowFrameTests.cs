@@ -109,7 +109,7 @@ namespace Dictation.Tests.Presentation
             {
                 window.Resources.MergedDictionaries.Add(new ResourceDictionary
                 {
-                    Source = new Uri($"/Dictation.Presentation;component/Theme/{name}.xaml", UriKind.Relative)
+                    Source = new Uri($"/Dictation;component/Theme/{name}.xaml", UriKind.Relative)
                 });
             }
             ThemePalette.Apply(window.Resources, ResolvedTheme.Light);
@@ -137,8 +137,8 @@ namespace Dictation.Tests.Presentation
                         var template = (DataTemplate)XamlReader.Parse($$"""
                             <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                                           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                                          xmlns:vm="clr-namespace:Dictation.Presentation.ViewModels;assembly=Dictation.Presentation"
-                                          xmlns:views="clr-namespace:Dictation.Presentation.Views;assembly=Dictation.Presentation"
+                                          xmlns:vm="clr-namespace:Dictation.Presentation.ViewModels;assembly=Dictation"
+                                          xmlns:views="clr-namespace:Dictation.Presentation.Views;assembly=Dictation"
                                           DataType="{x:Type vm:{{entry.Item1.Name}}}">
                                 <views:{{entry.Item2.Name}} />
                             </DataTemplate>
