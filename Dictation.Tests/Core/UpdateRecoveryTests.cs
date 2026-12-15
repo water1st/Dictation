@@ -23,7 +23,8 @@ namespace Dictation.Tests.Core
             Assert.Equal("1.0.2", receipt.Version);
             Assert.StartsWith(Path.Combine(fixture.Root, "CACHE", "Updates") + Path.DirectorySeparatorChar, receipt.TransactionDirectory);
             Assert.Equal("old", File.ReadAllText(Path.Combine(receipt.TransactionDirectory, "backup", "Dictation.Presentation.exe")));
-            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.Presentation.exe")));
+            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.exe")));
+            Assert.False(File.Exists(fixture.Path("Dictation.Presentation.exe")));
         }
 
         [Fact]
@@ -33,6 +34,7 @@ namespace Dictation.Tests.Core
             var receipt = await fixture.ApplyAsync();
             await fixture.Services.GetRequiredService<IUpdateRollback>().RollbackAsync(receipt, Token);
             Assert.Equal("old", File.ReadAllText(fixture.Path("Dictation.Presentation.exe")));
+            Assert.False(File.Exists(fixture.Path("Dictation.exe")));
             Assert.Equal("old-obsolete", File.ReadAllText(fixture.Path("obsolete.dll")));
             Assert.False(File.Exists(fixture.Path("added.dll")));
             using var manifest = JsonDocument.Parse(File.ReadAllText(fixture.Path("package-manifest.json")));
@@ -47,7 +49,7 @@ namespace Dictation.Tests.Core
             var receipt = await fixture.ApplyAsync();
             await fixture.Services.GetRequiredService<IUpdateCommit>().CommitAsync(receipt, Token);
             Assert.False(Directory.Exists(receipt.TransactionDirectory));
-            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.Presentation.exe")));
+            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.exe")));
             Assert.Equal("added", File.ReadAllText(fixture.Path("added.dll")));
             fixture.AssertUserData();
         }
@@ -59,7 +61,7 @@ namespace Dictation.Tests.Core
             var receipt = await fixture.ApplyAsync();
             await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Services.GetRequiredService<IUpdateRollback>()
                 .RollbackAsync(receipt with { TransactionDirectory = fixture.Path("DATA") }, Token));
-            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.Presentation.exe")));
+            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.exe")));
             fixture.AssertUserData();
         }
 
@@ -82,7 +84,7 @@ namespace Dictation.Tests.Core
             canceled.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fixture.Services.GetRequiredService<IUpdateRollback>()
                 .RollbackAsync(receipt, canceled.Token));
-            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.Presentation.exe")));
+            Assert.Equal("new", File.ReadAllText(fixture.Path("Dictation.exe")));
             Assert.True(File.Exists(Path.Combine(receipt.TransactionDirectory, "backup", "Dictation.Presentation.exe")));
         }
 
@@ -120,7 +122,7 @@ namespace Dictation.Tests.Core
                 var package = System.IO.Path.Combine(directory.Path, "update.zip");
                 var next = new Dictionary<string, string>
                 {
-                    ["Dictation.Presentation.exe"] = "new", ["Updater/Dictation.Updater.exe"] = "new-runner", ["added.dll"] = "added"
+                    ["Dictation.exe"] = "new", ["Updater/Dictation.Updater.exe"] = "new-runner", ["added.dll"] = "added"
                 };
                 using (var zip = new ZipArchive(File.Create(package), ZipArchiveMode.Create))
                 {

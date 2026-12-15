@@ -5,8 +5,8 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Layout.xaml" />
-                <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Buttons.xaml" />
+                <ResourceDictionary Source="/Dictation;component/Theme/Layout.xaml" />
+                <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
             <views:PendingPlanLabelConverter x:Key="PlanLabel" />

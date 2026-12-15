@@ -173,7 +173,7 @@ namespace Dictation.Tests.Presentation
                 var source = dictionary.Attribute("Source")!.Value;
                 host.Resources.MergedDictionaries.Add(new ResourceDictionary
                 {
-                    Source = new Uri($"/Dictation.Presentation;component/{source}", UriKind.Relative)
+                    Source = new Uri($"/Dictation;component/{source}", UriKind.Relative)
                 });
             }
             host.Children.Add(content);

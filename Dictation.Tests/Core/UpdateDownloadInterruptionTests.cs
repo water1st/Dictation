@@ -19,11 +19,11 @@ namespace Dictation.Tests.Core
             using var directory = new TemporaryDirectory();
             var root = directory.Path;
             Directory.CreateDirectory(Path.Combine(root, "Updater"));
-            File.WriteAllText(Path.Combine(root, "Dictation.Presentation.exe"), "old-main");
+            File.WriteAllText(Path.Combine(root, "Dictation.exe"), "old-main");
             File.WriteAllText(Path.Combine(root, "Updater", "Dictation.Updater.exe"), "old-updater");
             File.WriteAllText(Path.Combine(root, "package-manifest.json"), JsonSerializer.Serialize(new
             {
-                version = "1.0.1", files = new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe" }
+                version = "1.0.1", files = new[] { "Dictation.exe", "Updater/Dictation.Updater.exe" }
             }));
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
             using var provider = new GitHubUpdateProvider(new HttpClient(new InterruptedHandler(cancellation, cancel)));
@@ -38,7 +38,7 @@ namespace Dictation.Tests.Core
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => preparation.PrepareAsync(update, cancellation.Token));
             else
                 await Assert.ThrowsAsync<IOException>(() => preparation.PrepareAsync(update, cancellation.Token));
-            Assert.Equal("old-main", File.ReadAllText(Path.Combine(root, "Dictation.Presentation.exe")));
+            Assert.Equal("old-main", File.ReadAllText(Path.Combine(root, "Dictation.exe")));
             Assert.Equal("old-updater", File.ReadAllText(Path.Combine(root, "Updater", "Dictation.Updater.exe")));
             Assert.Empty(Directory.EnumerateFiles(Path.Combine(root, "CACHE"), "*.zip", SearchOption.AllDirectories));
             Assert.Empty(Directory.EnumerateDirectories(Path.Combine(root, "CACHE", "Updates")));

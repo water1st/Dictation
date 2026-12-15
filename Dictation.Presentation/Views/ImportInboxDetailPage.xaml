@@ -9,7 +9,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Buttons.xaml" />
+            <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <Style x:Key="DetailSaveButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}" />
 

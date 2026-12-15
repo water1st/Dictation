@@ -144,23 +144,23 @@ namespace Dictation.Tests.Core
 
             internal PreparationFixture()
             {
-                Write("Dictation.Presentation.exe", "old-main");
+                Write("Dictation.exe", "old-main");
                 Write("Updater/Dictation.Updater.exe", "old-runner");
                 Write("Updater/dependency.dll", "runner-dependency");
                 Write("Updater/user-note.txt", "must-not-copy");
                 Write("package-manifest.json", JsonSerializer.Serialize(new { version = "1.0.1",
-                    files = new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe", "Updater/dependency.dll" } }));
+                    files = new[] { "Dictation.exe", "Updater/Dictation.Updater.exe", "Updater/dependency.dll" } }));
                 foreach (var name in new[] { "CONFIG", "DATA", "LOGS", "BACKUPS", "CACHE" }) Write(name + "/keep.bin", "user-" + name.ToLowerInvariant());
                 using var memory = new MemoryStream();
                 using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
                 {
-                    foreach (var file in new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe" })
+                    foreach (var file in new[] { "Dictation.exe", "Updater/Dictation.Updater.exe" })
                     {
                         using var writer = new StreamWriter(zip.CreateEntry(file).Open());
                         writer.Write("new");
                     }
                     using var manifest = new StreamWriter(zip.CreateEntry("package-manifest.json").Open());
-                    manifest.Write(JsonSerializer.Serialize(new { version = "1.0.2", files = new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe" } }));
+                    manifest.Write(JsonSerializer.Serialize(new { version = "1.0.2", files = new[] { "Dictation.exe", "Updater/Dictation.Updater.exe" } }));
                 }
                 var bytes = memory.ToArray();
                 Hash = Convert.ToHexString(SHA256.HashData(bytes));
@@ -175,7 +175,7 @@ namespace Dictation.Tests.Core
                 services.GetRequiredService<IUpdatePreparation>().PrepareAsync(update ?? new("1.0.2", PackageUri, ChecksumUri), token ?? Token);
             internal void AssertUnchanged()
             {
-                Assert.Equal("old-main", File.ReadAllText(Path.Combine(Root, "Dictation.Presentation.exe")));
+                Assert.Equal("old-main", File.ReadAllText(Path.Combine(Root, "Dictation.exe")));
                 foreach (var name in new[] { "CONFIG", "DATA", "LOGS", "BACKUPS", "CACHE" })
                     Assert.Equal("user-" + name.ToLowerInvariant(), File.ReadAllText(Path.Combine(Root, name, "keep.bin")));
             }

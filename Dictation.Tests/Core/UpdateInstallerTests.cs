@@ -17,7 +17,7 @@ namespace Dictation.Tests.Core
         {
             using var fixture = new PackageFixture();
             await new UpdateInstaller().ApplyAsync(fixture.Request(), Token);
-            Assert.Equal("new", File.ReadAllText(fixture.InRoot("Dictation.Presentation.exe")));
+            Assert.Equal("new", File.ReadAllText(fixture.InRoot("Dictation.exe")));
             Assert.Equal("new-resource", File.ReadAllText(fixture.InRoot("Resources/item.dat")));
             Assert.Equal("added", File.ReadAllText(fixture.InRoot("added.dll")));
             Assert.False(File.Exists(fixture.InRoot("obsolete.dll")));
@@ -131,7 +131,7 @@ namespace Dictation.Tests.Core
         public async Task Apply_FileLockRollsBackFilesAlreadyMoved()
         {
             using var fixture = new PackageFixture();
-            using (var locked = File.Open(fixture.InRoot("Dictation.Presentation.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var locked = File.Open(fixture.InRoot("Dictation.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
                 await Assert.ThrowsAnyAsync<IOException>(() => new UpdateInstaller().ApplyAsync(fixture.Request(), Token));
             fixture.AssertOriginal();
             Assert.Equal("old-a", File.ReadAllText(fixture.InRoot("AAA.dll")));
@@ -154,7 +154,7 @@ namespace Dictation.Tests.Core
             using var fixture = new PackageFixture();
             File.Delete(fixture.InRoot("package-manifest.json"));
             await Assert.ThrowsAsync<InvalidDataException>(() => new UpdateInstaller().ApplyAsync(fixture.Request(), Token));
-            Assert.Equal("old", File.ReadAllText(fixture.InRoot("Dictation.Presentation.exe")));
+            Assert.Equal("old", File.ReadAllText(fixture.InRoot("Dictation.exe")));
         }
 
         [Theory]
@@ -178,12 +178,12 @@ namespace Dictation.Tests.Core
             private readonly TemporaryDirectory directory = new();
             private readonly Dictionary<string, string> oldFiles = new()
             {
-                ["Dictation.Presentation.exe"] = "old", ["AAA.dll"] = "old-a", ["obsolete.dll"] = "old-remove",
+                ["Dictation.exe"] = "old", ["AAA.dll"] = "old-a", ["obsolete.dll"] = "old-remove",
                 ["Updater/Dictation.Updater.exe"] = "old-runner", ["Resources/item.dat"] = "old-resource"
             };
             internal Dictionary<string, string> NewFiles { get; } = new()
             {
-                ["Dictation.Presentation.exe"] = "new", ["AAA.dll"] = "new-a", ["added.dll"] = "added",
+                ["Dictation.exe"] = "new", ["AAA.dll"] = "new-a", ["added.dll"] = "added",
                 ["Updater/Dictation.Updater.exe"] = "new-runner", ["Resources/item.dat"] = "new-resource"
             };
             internal string DirectoryPath => directory.Path;

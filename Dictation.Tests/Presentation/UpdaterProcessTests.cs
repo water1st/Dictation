@@ -31,7 +31,7 @@ namespace Dictation.Tests.Presentation
             var package = Path.Combine(directory.Path, "update.zip");
             var next = new Dictionary<string, string>
             {
-                ["Dictation.Presentation.exe"] = "new-not-a-PE", ["Updater/Dictation.Updater.exe"] = "new-runner", ["added.dll"] = "new-added"
+                ["Dictation.exe"] = "new-not-a-PE", ["Updater/Dictation.Updater.exe"] = "new-runner", ["added.dll"] = "new-added"
             };
             using (var archive = new ZipArchive(File.Create(package), ZipArchiveMode.Create))
             {
@@ -58,11 +58,18 @@ namespace Dictation.Tests.Presentation
                 Assert.NotEqual(0, process.ExitCode);
                 foreach (var item in old) Assert.Equal(item.Value, File.ReadAllText(Path.Combine(root, item.Key)));
                 Assert.False(File.Exists(Path.Combine(root, "added.dll")));
+                Assert.False(File.Exists(Path.Combine(root, "Dictation.exe")));
                 using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "package-manifest.json")));
                 Assert.Equal("1.0.1", manifest.RootElement.GetProperty("version").GetString());
                 foreach (var name in new[] { "CONFIG", "DATA", "LOGS", "BACKUPS", "CACHE" })
                     Assert.Equal("user-" + name, File.ReadAllText(Path.Combine(root, name, "keep.bin")));
                 Assert.True(File.Exists(Path.Combine(root, "LOGS", "update.log")));
+                var log = File.ReadAllText(Path.Combine(root, "LOGS", "update.log"));
+                Assert.Contains(Path.Combine(root, "Dictation.Presentation.exe"), log);
+                if (!invalidHash)
+                {
+                    Assert.Contains(Path.Combine(root, "Dictation.exe"), log);
+                }
                 Assert.False(File.Exists(Path.Combine(root, "DATA", "UserData.db")));
             }
             finally

@@ -8,7 +8,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Buttons.xaml" />
+            <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
             <Setter Property="Padding" Value="14,10" />

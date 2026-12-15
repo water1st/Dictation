@@ -22,9 +22,15 @@ namespace Dictation.Updater
             if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root)) return 1;
             root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
             if (root == Path.GetPathRoot(root) || !Directory.Exists(root)
-                || (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0
-                || !File.Exists(Path.Combine(root, "Dictation.Presentation.exe"))
-                || !File.Exists(Path.Combine(root, "package-manifest.json"))) return 1;
+                || (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0) return 1;
+            try
+            {
+                UpdatePackageValidator.ReadInstalled(root);
+            }
+            catch (Exception failure) when (failure is InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                return 1;
+            }
             builder.Services.AddDictationDataAccess(root).AddDictationCore();
             using var host = builder.Build();
             var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Dictation.Updater");
@@ -101,7 +107,8 @@ namespace Dictation.Updater
         /// <returns>本次创建的主程序进程，调用方拥有句柄。</returns>
         private static Process StartApplication(string root, string? readyFile)
         {
-            var info = new ProcessStartInfo(Path.Combine(root, "Dictation.Presentation.exe"))
+            var manifest = UpdatePackageValidator.ReadInstalled(root);
+            var info = new ProcessStartInfo(Path.Combine(root, manifest.MainExecutable))
                 { UseShellExecute = false, WorkingDirectory = root };
             info.Environment.Remove("DICTATION_UPDATE_READY_FILE");
             if (readyFile is not null) info.Environment["DICTATION_UPDATE_READY_FILE"] = readyFile;

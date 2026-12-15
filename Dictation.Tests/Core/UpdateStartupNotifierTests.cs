@@ -55,8 +55,8 @@ namespace Dictation.Tests.Core
                 var job = Path.Combine(Root, "CACHE", "Updates", Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(job);
                 Ready = Path.Combine(job, "startup.ready");
-                var files = new[] { "Dictation.Presentation.exe", "Updater/Dictation.Updater.exe" };
-                File.WriteAllText(Path.Combine(Root, "Dictation.Presentation.exe"), "new-main");
+                var files = new[] { "Dictation.exe", "Updater/Dictation.Updater.exe" };
+                File.WriteAllText(Path.Combine(Root, "Dictation.exe"), "new-main");
                 File.WriteAllText(Path.Combine(Root, "package-manifest.json"), JsonSerializer.Serialize(new { version = "1.0.2", files }));
                 File.WriteAllText(Path.Combine(job, "recovery.json"), JsonSerializer.Serialize(new
                 {

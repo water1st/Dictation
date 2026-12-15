@@ -20,8 +20,8 @@
     <Window.Resources>
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="/Dictation.Presentation;component/Theme/Buttons.xaml" />
-            <ResourceDictionary Source="/Dictation.Presentation;component/Theme/ScrollBars.xaml" />
+            <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
+            <ResourceDictionary Source="/Dictation;component/Theme/ScrollBars.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <Style x:Key="TopBarButtonStyle" TargetType="Button">
