@@ -63,6 +63,12 @@ namespace Dictation.Tests.Presentation
                     foreach (var button in LogicalChildren(page).OfType<Button>())
                     {
                         var color = Assert.IsType<SolidColorBrush>(button.Background).Color;
+                        if (page is SettingsPage && button.Content is "外观与主题" or "词表导入" or "学习与复习" or "MCP")
+                        {
+                            Assert.Equal(Colors.Transparent, color);
+                            Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(button.BorderBrush).Color);
+                            continue;
+                        }
                         var cardStyle = page.TryFindResource("NavigationCardButtonStyle") as Style;
                         var isCard = false;
                         for (var style = button.Style; style is not null; style = style.BasedOn)
@@ -80,6 +86,59 @@ namespace Dictation.Tests.Presentation
                     }
                 }
                 return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData(1.0)]
+        [InlineData(1.5)]
+        public Task Settings_SwitchCategories_AlignsIconsAndHighlightsOnlyCurrentSection(double scale)
+        {
+            return ReviewPlanPageTests.RunStaAsync(async () =>
+            {
+                var page = new SettingsPage();
+                var host = FormControlThemeTests.CreateHost(page);
+                host.Width = 860;
+                VisualTreeHelper.SetRootDpi(host, new DpiScale(scale, scale));
+                string[] labels = ["外观与主题", "词表导入", "学习与复习", "MCP"];
+                var buttons = labels.Select(label => LogicalChildren(page).OfType<Button>()
+                    .Single(button => Equals(button.Content, label))).ToArray();
+                foreach (var theme in new[] { ResolvedTheme.Light, ResolvedTheme.Dark })
+                {
+                    ThemePalette.Apply(host.Resources, theme);
+                    foreach (var section in Enum.GetValues<SettingsSection>())
+                    {
+                        page.DataContext = new { SelectedSection = section };
+                        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                        host.Measure(new Size(860, 560));
+                        host.Arrange(new Rect(0, 0, 860, 560));
+                        host.UpdateLayout();
+                        var sidebar = Assert.IsType<Border>(((FrameworkElement)buttons[0].Parent).Parent);
+                        Assert.Same(host.Resources["CardBackgroundBrush"], sidebar.Background);
+                        Assert.NotSame(page.Background, sidebar.Background);
+                        var icons = buttons.Select(button => Assert.Single(FormControlThemeTests.Children<Path>(button))).ToArray();
+                        var texts = buttons.Select(button => Assert.Single(FormControlThemeTests.Children<TextBlock>(button))).ToArray();
+                        Assert.All(icons, icon => Assert.Equal(icons[0].TranslatePoint(new Point(), page).X, icon.TranslatePoint(new Point(), page).X, 1));
+                        Assert.All(texts, text => Assert.Equal(texts[0].TranslatePoint(new Point(), page).X, text.TranslatePoint(new Point(), page).X, 1));
+                        Assert.NotSame(page.FindResource("LinkIconGeometry"), icons[3].Data);
+                        for (var index = 0; index < buttons.Length; index++)
+                        {
+                            var button = buttons[index];
+                            Assert.Equal(HorizontalAlignment.Left, button.HorizontalContentAlignment);
+                            if (index == (int)section)
+                            {
+                                Assert.Same(page.Background, button.Background);
+                                Assert.Same(host.Resources["PrimaryActionBrush"], button.BorderBrush);
+                                Assert.Equal(FontWeights.Bold, button.FontWeight);
+                            }
+                            else
+                            {
+                                Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(button.Background).Color);
+                                Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(button.BorderBrush).Color);
+                            }
+                        }
+                    }
+                }
             });
         }
 
