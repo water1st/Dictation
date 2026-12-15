@@ -41,8 +41,6 @@ Dictation Application 是一个用于手写单词听写应用程序。用户可�
 ### 安装步骤
 [下载最新版本的二进制包（Dictation.zip）](https://github.com/water1st/Dictation/releases)，解压后运行 `Dictation.exe`。
 
-如果现有版本仍使用 `Dictation.Presentation.exe`，首次迁移请关闭旧程序，把新版解压到空目录，再将旧目录中已有的 `CONFIG`、`DATA` 和 `BACKUPS` 复制到新目录。运行 `Dictation.exe` 确认配置和学习记录后，将快捷方式指向新程序。
-
 
 ## 使用说明
 ### 启动方式

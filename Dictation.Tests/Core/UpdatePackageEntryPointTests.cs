@@ -7,11 +7,10 @@ namespace Dictation.Tests.Core
     /// <summary>校验发行清单选择的主程序及磁盘上的对应文件。</summary>
     public sealed class UpdatePackageEntryPointTests
     {
-        [Theory]
-        [InlineData("Dictation.exe")]
-        [InlineData("Dictation.Presentation.exe")]
-        public void ReadInstalled_SupportedEntryPointAcceptsRelease(string executable)
+        [Fact]
+        public void ReadInstalled_DictationExecutableAcceptsRelease()
         {
+            const string executable = "Dictation.exe";
             using var directory = new TemporaryDirectory();
             WriteManifest(directory.Path, executable);
             File.WriteAllText(Path.Combine(directory.Path, executable), "main");
@@ -23,9 +22,10 @@ namespace Dictation.Tests.Core
 
         [Theory]
         [InlineData("Dictation.exe")]
+        [InlineData("Dictation.Presentation.exe")]
         [InlineData("Dictation.Presentation.exe", "Dictation.exe")]
         [InlineData("tools/Dictation.exe")]
-        public void ReadInstalled_MissingOrAmbiguousEntryPointRejectsRelease(params string[] executables)
+        public void ReadInstalled_MissingDictationExecutableRejectsRelease(params string[] executables)
         {
             using var directory = new TemporaryDirectory();
             WriteManifest(directory.Path, executables);

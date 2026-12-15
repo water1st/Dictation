@@ -19,7 +19,7 @@ namespace Dictation.Tests.Presentation
             Directory.CreateDirectory(Path.Combine(root, "Updater"));
             var old = new Dictionary<string, string>
             {
-                ["Dictation.Presentation.exe"] = "old-not-a-PE", ["Updater/Dictation.Updater.exe"] = "old-runner", ["obsolete.dll"] = "old-obsolete"
+                ["Dictation.exe"] = "old-not-a-PE", ["Updater/Dictation.Updater.exe"] = "old-runner", ["obsolete.dll"] = "old-obsolete"
             };
             foreach (var item in old) File.WriteAllText(Path.Combine(root, item.Key), item.Value);
             File.WriteAllText(Path.Combine(root, "package-manifest.json"), JsonSerializer.Serialize(new { version = "1.0.1", files = old.Keys.ToArray() }));
@@ -58,18 +58,13 @@ namespace Dictation.Tests.Presentation
                 Assert.NotEqual(0, process.ExitCode);
                 foreach (var item in old) Assert.Equal(item.Value, File.ReadAllText(Path.Combine(root, item.Key)));
                 Assert.False(File.Exists(Path.Combine(root, "added.dll")));
-                Assert.False(File.Exists(Path.Combine(root, "Dictation.exe")));
                 using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "package-manifest.json")));
                 Assert.Equal("1.0.1", manifest.RootElement.GetProperty("version").GetString());
                 foreach (var name in new[] { "CONFIG", "DATA", "LOGS", "BACKUPS", "CACHE" })
                     Assert.Equal("user-" + name, File.ReadAllText(Path.Combine(root, name, "keep.bin")));
                 Assert.True(File.Exists(Path.Combine(root, "LOGS", "update.log")));
                 var log = File.ReadAllText(Path.Combine(root, "LOGS", "update.log"));
-                Assert.Contains(Path.Combine(root, "Dictation.Presentation.exe"), log);
-                if (!invalidHash)
-                {
-                    Assert.Contains(Path.Combine(root, "Dictation.exe"), log);
-                }
+                Assert.Contains(Path.Combine(root, "Dictation.exe"), log);
                 Assert.False(File.Exists(Path.Combine(root, "DATA", "UserData.db")));
             }
             finally

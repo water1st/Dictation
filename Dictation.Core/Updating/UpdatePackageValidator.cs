@@ -33,28 +33,10 @@ namespace Dictation.Core.Updating
         internal static UpdatePackageManifest ReadInstalled(string root)
         {
             EnsureNoLinks(root, ManifestName);
-            var manifestPath = Path.Combine(root, ManifestName);
-            if (!File.Exists(manifestPath))
+            if (!File.Exists(Path.Combine(root, "Dictation.exe")) || !File.Exists(Path.Combine(root, ManifestName)))
                 throw new InvalidDataException("当前目录不是带文件清单的发行版本，请勿更新源码目录。");
-            using var stream = File.OpenRead(manifestPath);
-            var manifest = ReadManifest(stream);
-            var executable = manifest.MainExecutable;
-            EnsureNoLinks(root, executable);
-            if (!File.Exists(Destination(root, executable)))
-                throw new InvalidDataException("安装目录缺少发行清单指定的主程序。");
-            return manifest;
-        }
-
-        /// <summary>从清单中选择唯一的根目录主程序，兼容改名前的发行版本。</summary>
-        /// <param name="files">受管理的相对文件路径。</param>
-        /// <returns>清单中记录的主程序文件名。</returns>
-        internal static string GetMainExecutable(IReadOnlyList<string> files)
-        {
-            var executables = files.Where(file => StringComparer.OrdinalIgnoreCase.Equals(file, "Dictation.exe")
-                || StringComparer.OrdinalIgnoreCase.Equals(file, "Dictation.Presentation.exe")).Take(2).ToArray();
-            if (executables.Length != 1)
-                throw new InvalidDataException("清单必须指定唯一的主程序。");
-            return executables[0];
+            using var stream = File.OpenRead(Path.Combine(root, ManifestName));
+            return ReadManifest(stream);
         }
 
         /// <summary>先核对 ZIP 哈希，再验证清单、全部条目及版本。</summary>
@@ -147,9 +129,9 @@ namespace Dictation.Core.Updating
                 var paths = manifest.Files.Select(ValidateRelativePath).ToArray();
                 if (paths.Distinct(StringComparer.OrdinalIgnoreCase).Count() != paths.Length
                     || paths.Contains(ManifestName, StringComparer.OrdinalIgnoreCase)
+                    || !paths.Contains("Dictation.exe", StringComparer.OrdinalIgnoreCase)
                     || !paths.Contains("Updater/Dictation.Updater.exe", StringComparer.OrdinalIgnoreCase))
                     throw new InvalidDataException("更新清单缺少必要程序或存在重复路径。");
-                GetMainExecutable(paths);
                 return manifest with { Files = paths };
             }
             catch (JsonException exception) { throw new InvalidDataException("更新清单不是有效 JSON。", exception); }
