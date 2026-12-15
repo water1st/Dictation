@@ -85,11 +85,14 @@
                            Text="词义词形一处查看" TextWrapping="Wrap" />
             </StackPanel>
             <Border Grid.Column="2"
-                    Padding="13,8"
-                    Background="{DynamicResource AccentSoftBrush}"
-                    CornerRadius="15">
-                <TextBlock Style="{DynamicResource StrongBodyTextStyle}"
-                           Foreground="{DynamicResource AccentBrush}"
+                    VerticalAlignment="Center"
+                    Padding="14,7"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                <TextBlock Style="{DynamicResource FormHeadingTextStyle}"
+                           VerticalAlignment="Center"
                            Text="本地只读词库" />
             </Border>
         </Grid>

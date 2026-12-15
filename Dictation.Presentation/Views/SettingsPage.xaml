@@ -13,40 +13,79 @@
             <ResourceDictionary Source="/Dictation;component/Theme/NavigationCards.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}" />
+        <Style x:Key="SettingsNavigationButtonStyle" TargetType="Button">
+            <Setter Property="Template" Value="{StaticResource ActionButtonTemplate}" />
+            <Setter Property="FontSize" Value="{DynamicResource ControlFontSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Padding" Value="14,13" />
+        </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid Margin="{DynamicResource PageContentMargin}">
         <Grid.ColumnDefinitions><ColumnDefinition Width="168" /><ColumnDefinition Width="24" /><ColumnDefinition /></Grid.ColumnDefinitions>
-        <StackPanel>
-            <Button Tag="{StaticResource ThemeIconGeometry}" Command="{Binding SelectAppearanceCommand}" Content="外观与主题" Margin="0,0,0,10" Padding="14,13">
-                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-                    <Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Appearance}">
-                        <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" />
-                    </DataTrigger></Style.Triggers>
-                </Style></Button.Style>
-            </Button>
-            <Button Tag="{StaticResource InboxIconGeometry}" Command="{Binding SelectImportCommand}" Content="词表导入" Margin="0,0,0,10" Padding="14,13">
-                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-                    <Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Import}">
-                        <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" />
-                    </DataTrigger></Style.Triggers>
-                </Style></Button.Style>
-            </Button>
-            <Button Tag="{StaticResource BookIconGeometry}" Command="{Binding SelectLearningReviewCommand}" Content="学习与复习" Margin="0,0,0,10" Padding="14,13">
-                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-                    <Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.LearningReview}">
-                        <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" />
-                    </DataTrigger></Style.Triggers>
-                </Style></Button.Style>
-            </Button>
-            <Button Tag="{StaticResource LinkIconGeometry}" Command="{Binding SelectMcpCommand}" Content="MCP" Margin="0,0,0,10" Padding="14,13">
-                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-                    <Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Mcp}">
-                        <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" />
-                    </DataTrigger></Style.Triggers>
-                </Style></Button.Style>
-            </Button>
-        </StackPanel>
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="18" Padding="8,10">
+            <StackPanel>
+                <Button Tag="{StaticResource ThemeIconGeometry}" Command="{Binding SelectAppearanceCommand}" Content="外观与主题">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Appearance}">
+                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Tag="{StaticResource InboxIconGeometry}" Command="{Binding SelectImportCommand}" Content="词表导入">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Import}">
+                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Tag="{StaticResource BookIconGeometry}" Command="{Binding SelectLearningReviewCommand}" Content="学习与复习">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.LearningReview}">
+                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Tag="{StaticResource RobotIconGeometry}" Command="{Binding SelectMcpCommand}" Content="MCP">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Mcp}">
+                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+        </Border>
         <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,10,16">
                 <StackPanel>
