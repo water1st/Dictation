@@ -104,6 +104,14 @@ namespace Dictation.Tests.Presentation
                 ScrollBarThemeTests.Layout(host);
                 Assert.True(local.VerticalOffset > 0);
                 Assert.Equal(80, viewer.VerticalOffset);
+                local.ScrollToBottom();
+                ScrollBarThemeTests.Layout(host);
+                Assert.Equal(local.ScrollableHeight, local.VerticalOffset);
+                var wheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = Mouse.PreviewMouseWheelEvent };
+                local.RaiseEvent(wheel);
+                ScrollBarThemeTests.Layout(host);
+                Assert.True(wheel.Handled);
+                Assert.True(viewer.VerticalOffset > 80);
                 bar.Value = 180;
                 ScrollBarThemeTests.Layout(host);
                 Assert.Equal(180, saved.Value);
@@ -143,7 +151,7 @@ namespace Dictation.Tests.Presentation
         }
 
         [Fact]
-        public Task Host_KeyboardFocusInPageViewer_UpdatesMainThumbOutline()
+        public Task Host_KeyboardFocusInPageViewer_KeepsMainThumbNeutral()
         {
             return ReviewPlanPageTests.RunStaAsync(() =>
             {
@@ -169,7 +177,10 @@ namespace Dictation.Tests.Presentation
                 Assert.True(viewer.IsKeyboardFocusWithin);
                 var track = (Track)MainBar(shell).Template.FindName("PART_Track", MainBar(shell));
                 var body = Assert.Single(FormControlThemeTests.Children<Border>(track.Thumb));
-                Assert.Equal(Color.FromRgb(255, 112, 148), Assert.IsType<SolidColorBrush>(body.BorderBrush).Color);
+                Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(body.BorderBrush).Color);
+                Assert.Equal(new Thickness(0), body.BorderThickness);
+                Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(MainBar(shell).BorderBrush).Color);
+                Assert.Equal(Color.FromRgb(172, 184, 204), Assert.IsType<SolidColorBrush>(body.Background).Color);
                 Assert.Same(outside, Keyboard.Focus(outside));
                 ScrollBarThemeTests.Layout(host);
                 Assert.False(viewer.IsKeyboardFocusWithin);

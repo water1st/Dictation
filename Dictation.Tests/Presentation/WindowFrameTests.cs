@@ -48,7 +48,7 @@ namespace Dictation.Tests.Presentation
                     var bitmap = Render(content, scale);
                     Export(bitmap, $"overflow-{theme}-{scale}");
                     var expected = theme == ResolvedTheme.Light
-                        ? Color.FromRgb(226, 232, 240)
+                        ? Color.FromRgb(220, 227, 238)
                         : Color.FromRgb(58, 75, 104);
                     AssertEdge(bitmap, bitmap.PixelWidth / 2, 0, expected);
                     AssertEdge(bitmap, 0, bitmap.PixelHeight / 2, expected);
@@ -177,7 +177,7 @@ namespace Dictation.Tests.Presentation
                         Assert.True(bounds.Top >= 65 && bounds.Bottom <= 619);
                         var bitmap = Render(content, 1);
                         var expected = manager.CurrentTheme == ResolvedTheme.Light
-                            ? Color.FromRgb(226, 232, 240) : Color.FromRgb(58, 75, 104);
+                            ? Color.FromRgb(220, 227, 238) : Color.FromRgb(58, 75, 104);
                         AssertEdge(bitmap, 430, 0, expected);
                         AssertEdge(bitmap, 0, 310, expected);
                         AssertEdge(bitmap, 859, 310, expected);
