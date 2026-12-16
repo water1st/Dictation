@@ -14,6 +14,7 @@
 | SQLite 用户数据库、日语及英语只读词库的表、字段、约束与索引 | `rules/database-schema.md` |
 | 第三方词库与语音资源来源、版本、哈希、运行布局及许可归属 | `rules/resources.md` |
 | C# 命名、文件组织、类型及注释规范 | `rules/code-style.md` |
+| WPF 主题、组件、页面布局与界面验收 | `rules/ui-design.md` |
 | Git 分支、TDD、开发步骤、验证、PR、状态流转 | `rules/workflow.md` |
 | Trello Task、身份、Checklist、任务生命周期与版本 | `rules/project-management.md` |
 | 需求和设计文档、最终状态、文档版本 | `rules/design-documents.md` |
