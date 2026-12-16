@@ -21,6 +21,8 @@ namespace Dictation.Tests.Presentation
     public sealed class GlobalNavigationRenderingTests
     {
         [Theory]
+        [InlineData(ResolvedTheme.Light, 1.25d, 860d)]
+        [InlineData(ResolvedTheme.Dark, 1.25d, 860d)]
         [InlineData(ResolvedTheme.Light, 1d, 860d)]
         [InlineData(ResolvedTheme.Dark, 1d, 860d)]
         [InlineData(ResolvedTheme.Light, 1.5d, 860d)]
@@ -93,7 +95,14 @@ namespace Dictation.Tests.Presentation
                                 var point = button.TranslatePoint(new Point(), window);
                                 Assert.True(point.X >= previousRight);
                                 Assert.True(point.X + button.ActualWidth <= window.ActualWidth);
-                                Assert.True(button.ActualWidth >= 38 && button.ActualHeight >= 36);
+                                Assert.InRange(button.ActualWidth, 35, 37);
+                                Assert.InRange(button.ActualHeight, 35, 37);
+                                Assert.Null(button.FocusVisualStyle);
+                                Assert.Equal(AutomationProperties.GetName(button), button.ToolTip);
+                                var icon = Assert.Single(FormControlThemeTests.Children<System.Windows.Shapes.Path>(button));
+                                Assert.NotNull(icon.Data);
+                                Assert.Same(button.Foreground, icon.Stroke);
+                                Assert.Equal(1.8, icon.StrokeThickness);
                                 Assert.True(button.IsEnabled);
                                 Assert.True(button.Focusable && button.IsTabStop);
                                 var hit = window.InputHitTest(button.TranslatePoint(new Point(button.ActualWidth / 2, button.ActualHeight / 2), window));

@@ -2,6 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:behaviors="clr-namespace:Dictation.Presentation.Behaviors">
     <Style x:Key="FormControlStyle" TargetType="Control">
+        <Setter Property="FontFamily" Value="{DynamicResource InterfaceFont}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="FontSize" Value="{DynamicResource ControlFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
@@ -23,7 +25,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                                <Border x:Name="Indicator" Width="20" Height="20" CornerRadius="5" VerticalAlignment="Center"
+                                <Border x:Name="Indicator" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
                                         Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="{TemplateBinding BorderThickness}">
                                     <Grid>
@@ -60,7 +62,7 @@
                             <Setter TargetName="Indicator" Property="BorderThickness" Value="2" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Root" Property="Opacity" Value="0.55" />
+                            <Setter TargetName="Root" Property="Opacity" Value="0.52" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -79,7 +81,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                                <Border x:Name="Indicator" Width="20" Height="20" CornerRadius="10" VerticalAlignment="Center"
+                                <Border x:Name="Indicator" Width="18" Height="18" CornerRadius="9" VerticalAlignment="Center"
                                         Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="{TemplateBinding BorderThickness}">
                                     <Ellipse x:Name="CheckedMark" Width="10" Height="10"
@@ -108,7 +110,7 @@
                             <Setter TargetName="Indicator" Property="BorderThickness" Value="2" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Root" Property="Opacity" Value="0.55" />
+                            <Setter TargetName="Root" Property="Opacity" Value="0.52" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -118,7 +120,9 @@
     <Style TargetType="RadioButton" BasedOn="{StaticResource FormRadioButtonStyle}" />
 
     <Style TargetType="TextBox" BasedOn="{StaticResource FormControlStyle}">
-        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Padding" Value="14,11" />
+        <Setter Property="TextBlock.LineHeight" Value="{DynamicResource InputLineHeight}" />
+        <Setter Property="Validation.ErrorTemplate" Value="{x:Null}" />
         <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
         <Setter Property="SelectionOpacity" Value="0.4" />
@@ -129,7 +133,8 @@
                     <Border x:Name="InputBorder" CornerRadius="10" SnapsToDevicePixels="True"
                             Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False" />
+                        <!-- TextBox 自行将内距传给滚动宿主，模板不再重复占位。 -->
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsReadOnly" Value="True">
@@ -145,7 +150,7 @@
                             <Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="InputBorder" Property="Opacity" Value="0.55" />
+                            <Setter TargetName="InputBorder" Property="Opacity" Value="0.52" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -161,19 +166,25 @@
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border x:Name="ItemBorder" CornerRadius="8" Padding="{TemplateBinding Padding}"
                             Background="{TemplateBinding Background}">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        <DockPanel>
+                            <Path x:Name="SelectionMark" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                                  Data="M1 7 L5 11 L15 1" Stroke="{DynamicResource AccentBrush}" Visibility="Hidden"
+                                  StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                           TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="SelectionMark" Property="Visibility" Value="Visible" />
                             <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                         </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="ItemBorder" Property="Opacity" Value="0.55" />
+                            <Setter TargetName="ItemBorder" Property="Opacity" Value="0.52" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -184,7 +195,7 @@
 
     <Style x:Key="FormComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource FormControlStyle}">
         <Setter Property="behaviors:EmptyComboBoxBehavior.IsEnabled" Value="True" />
-        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Padding" Value="14,11" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
@@ -227,11 +238,11 @@
                             </Grid>
                         </Border>
                         <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
-                               AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                               AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                             <Border Width="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                     Margin="0,3,0,0" Padding="4" CornerRadius="10" Background="{DynamicResource CardBackgroundBrush}"
                                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                <ScrollViewer CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
                                     <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
                                 </ScrollViewer>
                             </Border>
@@ -263,7 +274,7 @@
                             <Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Root" Property="Opacity" Value="0.55" />
+                            <Setter TargetName="Root" Property="Opacity" Value="0.52" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -331,8 +342,28 @@
                         </Track>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="SliderRoot" Property="Opacity" Value="0.4" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="SliderRoot" Property="Opacity" Value="0.52" /></Trigger>
                     </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ToolTip">
+        <Setter Property="FontFamily" Value="{DynamicResource InterfaceFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource CaptionFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+        <Setter Property="MaxWidth" Value="360" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border CornerRadius="10" Padding="12,8" Background="{DynamicResource CardBackgroundBrush}"
+                            BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

@@ -13,9 +13,7 @@
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
             <ResourceDictionary Source="/Dictation;component/Theme/FormControls.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style x:Key="LookupButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}">
-            <Setter Property="Padding" Value="22,11" />
-        </Style>
+        <Style x:Key="LookupButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}" />
 
         <Style x:Key="LookupComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource FormComboBoxStyle}">
             <Setter Property="Padding" Value="14,0" />

@@ -1,3 +1,6 @@
+using System.Windows;
+using System.Windows.Controls;
+
 namespace Dictation.Presentation.Views
 {
     /// <summary>
@@ -11,6 +14,22 @@ namespace Dictation.Presentation.Views
         public HomePage()
         {
             InitializeComponent();
+        }
+
+        /// <summary>保留两字语言名、说明和徽章的自然宽度，窄窗用纵向滚动访问第二项。</summary>
+        protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+        {
+            base.OnRenderSizeChanged(sizeInfo);
+            var stacked = sizeInfo.NewSize.Width < 740;
+            Entries.Columns = stacked ? 1 : 2;
+            if (stacked || sizeInfo.NewSize.Height < 460)
+            {
+                Template = (ControlTemplate)Resources["ScrollableHomeTemplate"];
+            }
+            else
+            {
+                ClearValue(TemplateProperty);
+            }
         }
     }
 }

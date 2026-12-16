@@ -10,10 +10,6 @@
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-            <Setter Property="Padding" Value="16,10" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-        </Style>
         <Style TargetType="ListBoxItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Margin" Value="0,0,0,10" />
@@ -45,10 +41,10 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,18">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <controls:ActionGroup DockPanel.Dock="Right" VerticalAlignment="Center">
                 <Button Tag="{StaticResource RefreshIconGeometry}" Content="刷新" Command="{Binding RefreshCommand}" />
                 <Button Tag="{StaticResource StopIconGeometry}" Content="取消读取" Command="{Binding CancelCommand}" />
-            </StackPanel>
+            </controls:ActionGroup>
             <StackPanel Style="{DynamicResource HeaderTextGroupStyle}">
                 <TextBlock Style="{DynamicResource PageTitleTextStyle}" Text="{Binding WindowTitle}" TextWrapping="Wrap" />
                 <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="{DynamicResource DescriptionTopMargin}"

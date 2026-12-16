@@ -12,10 +12,7 @@
             <ResourceDictionary Source="/Dictation;component/Theme/FormControls.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <Style x:Key="PlanButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}">
-            <Setter Property="Padding" Value="17,10" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-        </Style>
+        <Style x:Key="PlanButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}" />
         <Style x:Key="ValidPlanButtonStyle" TargetType="Button" BasedOn="{StaticResource PlanButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding ElementName=DailyTargetInput, Path=(Validation.HasError)}" Value="True">
@@ -224,16 +221,16 @@
                        Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
             <TextBlock Style="{DynamicResource BodyTextStyle}" Foreground="{DynamicResource AccentBrush}"
                        Text="{Binding StatusMessage}" TextWrapping="Wrap" />
-            <WrapPanel Margin="0,10,0,0" HorizontalAlignment="Right">
+            <controls:ActionGroup Margin="0,10,0,0" HorizontalAlignment="Right">
                 <Button Tag="{StaticResource RefreshIconGeometry}" Command="{Binding RefreshCommand}"
-                        Content="刷新词条" Style="{StaticResource SecondaryActionButtonStyle}" Margin="0,0,8,8" />
+                        Content="刷新词条" Style="{StaticResource SecondaryActionButtonStyle}" />
                 <Button Tag="{StaticResource DeleteIconGeometry}" Command="{Binding DeleteSelectedCommand}"
-                        Content="移除所选" Style="{StaticResource DestructiveActionButtonStyle}" Margin="0,0,8,8" />
+                        Content="移除所选" Style="{StaticResource DestructiveActionButtonStyle}" />
                 <Button Command="{Binding SaveCommand}" Content="保存计划" Style="{StaticResource ValidPlanButtonStyle}"
-                        Tag="{StaticResource SaveIconGeometry}" Margin="0,0,8,8" />
+                        Tag="{StaticResource SaveIconGeometry}" />
                 <Button Tag="{StaticResource PlayIconGeometry}" Command="{Binding StartCommand}"
-                        Content="开始本轮" Style="{StaticResource ValidPlanButtonStyle}" Margin="0,0,0,8" />
-            </WrapPanel>
+                        Content="开始本轮" Style="{StaticResource ValidPlanButtonStyle}" />
+            </controls:ActionGroup>
         </StackPanel>
 
     </Grid>

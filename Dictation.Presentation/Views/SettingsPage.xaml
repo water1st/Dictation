@@ -13,18 +13,10 @@
             <ResourceDictionary Source="/Dictation;component/Theme/NavigationCards.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}" />
-        <Style x:Key="SettingsNavigationButtonStyle" TargetType="Button">
-            <Setter Property="Template" Value="{StaticResource ActionButtonTemplate}" />
-            <Setter Property="FontSize" Value="{DynamicResource ControlFontSize}" />
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+        <Style x:Key="SettingsNavigationButtonStyle" TargetType="Button" BasedOn="{StaticResource MenuActionButtonStyle}">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Margin" Value="0,3" />
-            <Setter Property="Padding" Value="14,13" />
         </Style>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -92,12 +84,12 @@
 <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Appearance}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                     <TextBlock Style="{DynamicResource PanelTitleTextStyle}" Text="外观与主题" />
                     <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="选择后立即保存，并应用到整个窗口。" TextWrapping="Wrap" Margin="0,10,0,24" />
-                    <WrapPanel><Button Tag="{StaticResource ThemeIconGeometry}" Content="跟随系统" Command="{Binding Home.SelectSystemThemeCommand}" Margin="0,0,10,10">
+                    <controls:ActionGroup HorizontalAlignment="Left"><Button Tag="{StaticResource ThemeIconGeometry}" Content="跟随系统" Command="{Binding Home.SelectSystemThemeCommand}">
 <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Home.IsSystemThemeSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
-<Button Tag="{StaticResource SunIconGeometry}" Content="浅色" Command="{Binding Home.SelectLightThemeCommand}" Margin="0,0,10,10">
+<Button Tag="{StaticResource SunIconGeometry}" Content="浅色" Command="{Binding Home.SelectLightThemeCommand}">
 <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Home.IsLightThemeSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
-<Button Tag="{StaticResource MoonIconGeometry}" Content="深色" Command="{Binding Home.SelectDarkThemeCommand}" Margin="0,0,10,10">
-<Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Home.IsDarkThemeSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button></WrapPanel>
+<Button Tag="{StaticResource MoonIconGeometry}" Content="深色" Command="{Binding Home.SelectDarkThemeCommand}">
+<Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Home.IsDarkThemeSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button></controls:ActionGroup>
                     <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding Home.ErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
                 </StackPanel>
                 <StackPanel Margin="0,0,0,22">
@@ -108,8 +100,8 @@
                         </Style.Triggers>
                     </Style></StackPanel.Style>
                     <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Text="目标语言" Margin="0,0,0,10" />
-                    <StackPanel Orientation="Horizontal"><Button Tag="{StaticResource LanguageIconGeometry}" Content="日语" Command="{Binding SelectJapaneseTargetCommand}" Margin="0,0,10,0" Padding="18,8"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding IsJapaneseTarget}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
-<Button Tag="{StaticResource LanguageIconGeometry}" Content="英语" Command="{Binding SelectEnglishTargetCommand}" Margin="0,0,10,0" Padding="18,8"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding IsEnglishTarget}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button></StackPanel>
+                    <controls:ActionGroup HorizontalAlignment="Left"><Button Tag="{StaticResource LanguageIconGeometry}" Content="日语" Command="{Binding SelectJapaneseTargetCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding IsJapaneseTarget}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
+<Button Tag="{StaticResource LanguageIconGeometry}" Content="英语" Command="{Binding SelectEnglishTargetCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding IsEnglishTarget}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button></controls:ActionGroup>
                     <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="下列操作使用所选目标语言。" TextWrapping="Wrap" Margin="0,10,0,0" />
                 </StackPanel>
                 <StackPanel>

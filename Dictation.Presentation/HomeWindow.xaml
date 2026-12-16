@@ -12,7 +12,7 @@
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource ForegroundBrush}"
         Closed="OnClosed"
-             FontSize="{DynamicResource BodyFontSize}">
+        FontFamily="{DynamicResource InterfaceFont}" FontSize="{DynamicResource BodyFontSize}">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="64" ResizeBorderThickness="0" GlassFrameThickness="0"
                             CornerRadius="12" UseAeroCaptionButtons="False" NonClientFrameEdges="None" />
@@ -24,8 +24,24 @@
             <ResourceDictionary Source="/Dictation;component/Theme/ScrollBars.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <DataTemplate x:Key="WindowIconTemplate">
+            <Viewbox Width="18" Height="18">
+                <Canvas Width="24" Height="24">
+                    <Path x:Name="WindowGlyph"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                </Canvas>
+            </Viewbox>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding}" Value="‹"><Setter TargetName="WindowGlyph" Property="Data" Value="M15 5 L8 12 L15 19" /></DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="⚙"><Setter TargetName="WindowGlyph" Property="Data" Value="M10 2 H14 L15 5 L18 6 L21 5 L23 9 L20 12 L23 15 L21 19 L18 18 L15 19 L14 22 H10 L9 19 L6 18 L3 19 L1 15 L4 12 L1 9 L3 5 L6 6 L9 5 Z M16 12 A4 4 0 1 1 8 12 A4 4 0 1 1 16 12" /></DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="−"><Setter TargetName="WindowGlyph" Property="Data" Value="M4 12 H20" /></DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="×"><Setter TargetName="WindowGlyph" Property="Data" Value="M5 5 L19 19 M19 5 L5 19" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
         <Style x:Key="TopBarButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="38" /><Setter Property="Height" Value="36" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Width" Value="36" /><Setter Property="Height" Value="36" />
             <Setter Property="Margin" Value="3,0" /><Setter Property="FontSize" Value="{DynamicResource WindowIconFontSize}" />
             <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" /><Setter Property="BorderThickness" Value="1" />
@@ -42,7 +58,7 @@
                 <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
                 <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource AccentBrush}" /><Setter Property="Foreground" Value="{DynamicResource WindowBackgroundBrush}" /></Trigger>
-                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.52" /></Trigger>
             </Style.Triggers>
         </Style>
         </ResourceDictionary>
@@ -62,7 +78,7 @@
                     <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="BackButton" Style="{StaticResource TopBarButtonStyle}" Command="{Binding GoBackCommand}" Content="‹"
+                <Button x:Name="BackButton" Style="{StaticResource TopBarButtonStyle}" Command="{Binding GoBackCommand}" Content="‹" ContentTemplate="{StaticResource WindowIconTemplate}"
                         ToolTip="返回" AutomationProperties.Name="返回" IsEnabled="{Binding CanGoBack}"
                         Visibility="{Binding IsBackButtonVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <TextBlock Style="{DynamicResource WindowTitleTextStyle}" Grid.Column="1" Margin="12,0" VerticalAlignment="Center"
@@ -92,10 +108,10 @@
                             Content="{Binding ButtonText}" Command="{Binding InstallCommand}"
                             Visibility="{Binding HasUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </Grid>
-                <Button x:Name="SettingsButton" Grid.Column="3" Style="{StaticResource TopBarButtonStyle}" Content="⚙" ToolTip="设置" AutomationProperties.Name="设置"
+                <Button x:Name="SettingsButton" Grid.Column="3" Style="{StaticResource TopBarButtonStyle}" Content="⚙" ContentTemplate="{StaticResource WindowIconTemplate}" ToolTip="设置" AutomationProperties.Name="设置"
                         Command="{Binding OpenSettingsCommand}" Visibility="{Binding IsSettingsButtonVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <Button Grid.Column="4" Style="{StaticResource TopBarButtonStyle}" Content="−" ToolTip="最小化" AutomationProperties.Name="最小化" Click="OnMinimizeClick" />
-                <Button Grid.Column="5" Style="{StaticResource TopBarButtonStyle}" Content="×" ToolTip="关闭" AutomationProperties.Name="关闭" Click="OnCloseClick" />
+                <Button Grid.Column="4" Style="{StaticResource TopBarButtonStyle}" Content="−" ContentTemplate="{StaticResource WindowIconTemplate}" ToolTip="最小化" AutomationProperties.Name="最小化" Click="OnMinimizeClick" />
+                <Button Grid.Column="5" Style="{StaticResource TopBarButtonStyle}" Content="×" ContentTemplate="{StaticResource WindowIconTemplate}" ToolTip="关闭" AutomationProperties.Name="关闭" Click="OnCloseClick" />
             </Grid>
         </Border>
 
@@ -116,53 +132,50 @@
                   Visibility="{Binding IsOverlayVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <Border Width="420"
                         MaxWidth="{Binding ActualWidth, ElementName=OverlayLayer}"
-                        Padding="26"
+                        Padding="{DynamicResource ContentCardPadding}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Background="{DynamicResource CardBackgroundBrush}"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
-                        CornerRadius="18">
-                    <StackPanel>
-                        <TextBlock Style="{DynamicResource WindowTitleTextStyle}"
-                                   Text="{Binding CurrentOverlay.Title}" />
-                        <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,12,0,0"
-                                   Foreground="{DynamicResource SecondaryForegroundBrush}"
-                                   Text="{Binding CurrentOverlay.Message}"
-                                   TextWrapping="Wrap" />
-                        <StackPanel Margin="0,22,0,0"
-                                    HorizontalAlignment="Right"
-                                    Orientation="Horizontal">
-                            <Button Tag="{StaticResource StopIconGeometry}" Command="{Binding CancelOverlayCommand}"
-                                    Content="取消"
-                                    IsDefault="False"
-                                    Visibility="{Binding IsOverlayConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    Padding="16,8" />
-                            <Button Tag="{StaticResource CheckIconGeometry}" Margin="10,0,0,0"
-                                    Command="{Binding AcceptOverlayCommand}"
-                                    Content="确定"
-                                    Visibility="{Binding IsOverlayConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    Padding="16,8" />
-                            <Button Tag="{StaticResource CheckIconGeometry}" Margin="10,0,0,0"
-                                    Command="{Binding DismissOverlayCommand}"
-                                    Content="知道了"
-                                    Padding="16,8">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsOverlayConfirmation}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsOverlayBusy}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
+                        CornerRadius="{DynamicResource PanelRadius}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock Style="{DynamicResource WindowTitleTextStyle}" TextWrapping="Wrap"
+                                       Text="{Binding CurrentOverlay.Title}" />
+                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,12,0,0"
+                                       Foreground="{DynamicResource SecondaryForegroundBrush}"
+                                       Text="{Binding CurrentOverlay.Message}"
+                                       TextWrapping="Wrap" />
+                            <controls:ActionGroup Margin="0,22,0,0" HorizontalAlignment="Right">
+                                <Button Tag="{StaticResource StopIconGeometry}" Command="{Binding CancelOverlayCommand}"
+                                        Content="取消"
+                                        IsDefault="False"
+                                        Visibility="{Binding IsOverlayConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <Button Tag="{StaticResource CheckIconGeometry}"
+                                        Command="{Binding AcceptOverlayCommand}"
+                                        Content="确定" Style="{StaticResource PrimaryActionButtonStyle}"
+                                        Visibility="{Binding IsOverlayConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <Button Tag="{StaticResource CheckIconGeometry}"
+                                        Command="{Binding DismissOverlayCommand}"
+                                        Content="知道了">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsOverlayConfirmation}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsOverlayBusy}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </controls:ActionGroup>
                         </StackPanel>
-                    </StackPanel>
+                    </ScrollViewer>
                 </Border>
             </Grid>
         </Grid>

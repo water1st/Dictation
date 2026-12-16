@@ -33,7 +33,7 @@
     <Geometry x:Key="WarningIconGeometry">M 11 1 L 22 20 L 0 20 Z M 11 7 L 11 13 M 11 16 L 11 17</Geometry>
     <DataTemplate x:Key="IconTextButtonContentTemplate">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Path Width="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" Height="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,8,0" Stretch="Uniform" StrokeThickness="1.7"
+            <Path Width="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" Height="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,8,0" Stretch="Uniform" StrokeThickness="1.8"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                   Data="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" />
@@ -41,29 +41,39 @@
                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
         </StackPanel>
     </DataTemplate>
-    <!-- 图标与文字共用字号；保留复合 Content，不把业务内容转换成字符串。 -->
+    <!-- 常规图标至少占用 18 DIP；保留复合 Content，不把业务内容转换成字符串。 -->
+    <CornerRadius x:Key="ActionRadius">12</CornerRadius>
+    <system:Double x:Key="ActionIconSize">18</system:Double>
     <ControlTemplate x:Key="ActionButtonTemplate" TargetType="Button">
         <Grid>
             <Grid x:Name="ButtonSurface" RenderTransformOrigin="0.5,0.5">
                 <Grid.RenderTransform><ScaleTransform /></Grid.RenderTransform>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14" />
-                <Border x:Name="StateLayer" Background="{TemplateBinding Foreground}" CornerRadius="14" Opacity="0" IsHitTestVisible="False" />
-                <DockPanel Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ActionRadius}" />
+                <Border x:Name="StateLayer" Background="{TemplateBinding Foreground}" CornerRadius="{DynamicResource ActionRadius}" Opacity="0" IsHitTestVisible="False" />
+                <DockPanel x:Name="ActionContent" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
-                    <Path x:Name="ActionIcon" DockPanel.Dock="Left" Margin="0,0,8,0" Stretch="Uniform" StrokeThickness="1.7"
+                    <Path x:Name="ActionIcon" MinWidth="{DynamicResource ActionIconSize}" MinHeight="{DynamicResource ActionIconSize}" DockPanel.Dock="Left" Margin="0,0,8,0" Stretch="Uniform" StrokeThickness="1.8"
                           Width="{TemplateBinding FontSize}" Height="{TemplateBinding FontSize}" VerticalAlignment="Center"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                           Stroke="{TemplateBinding Foreground}" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"
-                                      TextElement.FontSize="{TemplateBinding FontSize}" TextElement.Foreground="{TemplateBinding Foreground}" />
+                                      TextElement.FontSize="{TemplateBinding FontSize}" TextElement.Foreground="{TemplateBinding Foreground}">
+                        <ContentPresenter.Resources>
+                            <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                        </ContentPresenter.Resources>
+                    </ContentPresenter>
                 </DockPanel>
             </Grid>
-            <Border x:Name="FocusRing" Margin="-3" CornerRadius="17" BorderThickness="2" IsHitTestVisible="False"
+            <Border x:Name="FocusRing" Margin="0" CornerRadius="{DynamicResource ActionRadius}" BorderThickness="2" IsHitTestVisible="False"
                     BorderBrush="{DynamicResource AccentBrush}" Visibility="Collapsed" />
         </Grid>
         <ControlTemplate.Triggers>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter TargetName="ActionIcon" Property="Margin" Value="0" />
+                <Setter TargetName="ActionContent" Property="HorizontalAlignment" Value="Center" />
+            </Trigger>
             <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="ActionIcon" Property="Visibility" Value="Collapsed" /></Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Visibility" Value="Visible" /></Trigger>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="StateLayer" Property="Opacity" Value="0.08" /></Trigger>
@@ -96,12 +106,13 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style x:Key="SecondaryActionButtonStyle" TargetType="Button">
-        <Setter Property="FontSize" Value="{DynamicResource ControlFontSize}" />
-        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource InterfaceFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource ActionFontSize}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
-        <Setter Property="Padding" Value="16,9" />
+        <Setter Property="Padding" Value="14,5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="MinHeight" Value="40" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -118,7 +129,7 @@
             <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.52" /></Trigger>
         </Style.Triggers>
     </Style>
     <Style x:Key="PrimaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
@@ -130,17 +141,33 @@
             <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource PrimaryActionPressedBrush}" /></Trigger>
         </Style.Triggers>
     </Style>
+    <Style x:Key="LargeActionButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}">
+        <Style.Resources><system:Double x:Key="ActionIconSize">20</system:Double></Style.Resources>
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="FontSize" Value="{DynamicResource SubsectionTitleFontSize}" />
+    </Style>
+    <Style x:Key="MenuActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+        <Style.Resources><system:Double x:Key="ActionIconSize">20</system:Double></Style.Resources>
+        <Setter Property="MinHeight" Value="46" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="FontSize" Value="{DynamicResource ControlFontSize}" />
+    </Style>
     <Style x:Key="TertiaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentSoftBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style x:Key="DestructiveActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
         <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
     </Style>
     <Style x:Key="IconActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-        <Setter Property="FontSize" Value="{DynamicResource IconFontSize}" />
+        <Style.Resources><CornerRadius x:Key="ActionRadius">10</CornerRadius></Style.Resources>
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="FontSize" Value="{DynamicResource WindowIconFontSize}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="0" />
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}" />

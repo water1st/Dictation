@@ -11,7 +11,6 @@
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Setter Property="Padding" Value="14,9" /><Setter Property="Margin" Value="4,0" /></Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True" VerticalScrollBarVisibility="Auto">
@@ -21,11 +20,11 @@
             <Border Padding="{DynamicResource ContentCardPadding}" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="24">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,16">
-                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <controls:ActionGroup DockPanel.Dock="Right">
                             <Button Tag="{StaticResource BackIconGeometry}" Content="上个月" Command="{Binding PreviousMonthCommand}" ToolTip="上个月" />
                             <Button Tag="{StaticResource ChartIconGeometry}" Content="本月" Command="{Binding CurrentMonthCommand}" />
                             <Button Tag="{StaticResource ForwardIconGeometry}" Content="下个月" Command="{Binding NextMonthCommand}" ToolTip="下个月" />
-                        </StackPanel>
+                        </controls:ActionGroup>
                         <TextBlock Style="{DynamicResource CalendarTitleTextStyle}" x:Name="CalendarMonthLabel" Text="{Binding MonthLabel}" VerticalAlignment="Center" />
                     </DockPanel>
                     <UniformGrid Columns="7" Margin="0,0,0,8">
