@@ -485,7 +485,110 @@ namespace Dictation.Tests.Presentation
             navigation.CompleteTransition();
         }
 
-        private static LexiconLookupViewModel CreateViewModel(ApplicationPaths paths)
+        [Fact]
+        public async Task Query_SingleCharacterDebounce_LoadsOnlyLatestFirstPage()
+        {
+            using var directory = new TemporaryDirectory();
+            var probe = new LookupSearchProbe();
+            var model = CreateViewModel(new ApplicationPaths(directory.Path), probe);
+            model.Initialize(LearningLanguage.Japanese);
+            var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            model.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(model.SelectedResult) && model.SelectedResult != null)
+                {
+                    loaded.TrySetResult();
+                }
+            };
+            model.Query = "旧";
+            model.Query = " 食 ";
+            Assert.Empty(probe.Requests);
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+            Assert.Equal("食", Assert.Single(probe.Requests).Query);
+            Assert.Equal(10, model.Results.Count);
+            Assert.Same(model.Results[0], model.SelectedResult);
+        }
+
+        [Fact]
+        public async Task LoadMoreAsync_FailureRetryAndEnd_PreservesSelectionAndOrder()
+        {
+            using var directory = new TemporaryDirectory();
+            var probe = new LookupSearchProbe();
+            var model = CreateViewModel(new ApplicationPaths(directory.Path), probe);
+            model.Initialize(LearningLanguage.English);
+            model.Query = "a";
+            await model.SearchAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(10, model.Results.Count);
+            var selected = model.Results[4];
+            model.SelectedResult = selected;
+            model.ScrollOffset = 43;
+            probe.Fail = true;
+            await model.LoadMoreAsync();
+            Assert.NotNull(model.ErrorMessage);
+            Assert.Equal(10, model.Results.Count);
+            probe.Fail = false;
+            await model.LoadMoreAsync();
+            Assert.Null(model.ErrorMessage);
+            Assert.Equal(30, model.Results.Count);
+            await model.LoadMoreAsync();
+            await model.LoadMoreAsync();
+            Assert.Equal(new[] { 0, 10, 10, 30 }, probe.Requests.Select(request => request.Offset));
+            Assert.Equal(Enumerable.Range(0, 31).Select(index => index.ToString()),
+                model.Results.Select(item => item.SourceSenseId));
+            Assert.Same(selected, model.SelectedResult);
+            Assert.Equal(43, model.ScrollOffset);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task SearchAsync_ConcurrentEnterAndReplacement_SerializesAndIgnoresOldResponse(bool fail)
+        {
+            using var directory = new TemporaryDirectory();
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var probe = new LookupSearchProbe { Gate = gate, Fail = fail };
+            var model = CreateViewModel(new ApplicationPaths(directory.Path), probe);
+            model.Initialize(LearningLanguage.English);
+            var token = TestContext.Current.CancellationToken;
+            model.Query = "a";
+            var first = model.SearchAsync(token);
+            await probe.Started.Task.WaitAsync(token);
+            var repeat = model.SearchAsync(token);
+            model.Query = "ap";
+            var middle = model.SearchAsync(token);
+            model.Query = "apple";
+            var last = model.SearchAsync(token);
+            probe.Fail = false;
+            probe.Gate = null;
+            gate.SetResult();
+            await Task.WhenAll(first, repeat, middle, last);
+            Assert.Equal(new[] { "a", "apple" }, probe.Requests.Select(request => request.Query));
+            Assert.Null(model.ErrorMessage);
+            Assert.Equal("apple", model.SelectedResult?.Headword);
+            model.Query = " ";
+            Assert.Empty(model.Results);
+            Assert.Null(model.SelectedResult);
+        }
+
+        [Fact]
+        public async Task SearchAsync_DeactivatedPage_DiscardsLateResults()
+        {
+            using var directory = new TemporaryDirectory();
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var probe = new LookupSearchProbe { Gate = gate };
+            var model = CreateViewModel(new ApplicationPaths(directory.Path), probe);
+            model.Initialize(LearningLanguage.English);
+            model.Query = "apple";
+            var pending = model.SearchAsync(TestContext.Current.CancellationToken);
+            await probe.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+            model.Deactivate();
+            gate.SetResult();
+            await pending;
+            Assert.Empty(model.Results);
+            Assert.Null(model.SelectedResult);
+        }
+
+        private static LexiconLookupViewModel CreateViewModel(ApplicationPaths paths, ILexiconSearch? search = null)
         {
             var factory = new LexiconSqliteConnectionFactory(paths);
             var lexiconService = new LexiconLookupService(
@@ -495,7 +598,7 @@ namespace Dictation.Tests.Presentation
                 lexiconService,
                 DataAccessorTestFactory.CreateImportInbox(new SqliteConnectionFactory(paths)));
             return new LexiconLookupViewModel(
-                lexiconService,
+                search ?? lexiconService,
                 importService,
                 new NavigationService(new TestScopeFactory()));
         }
