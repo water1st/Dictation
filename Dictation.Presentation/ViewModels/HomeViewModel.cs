@@ -20,6 +20,8 @@ namespace Dictation.Presentation.ViewModels
         private readonly ILearningProgressReader learningProgressReader;
         private readonly ILearningPlanReader learningPlanReader;
         private readonly ILearningSessionReader learningSessionReader;
+        private readonly IReviewSessionReader? reviewSessionReader;
+        private long sessionRefreshVersion;
         private readonly IReviewProgressReader reviewProgressReader;
         private readonly IKanaProgressReader kanaProgressReader;
         private readonly IDailyCheckInReader checkInReader;
@@ -54,6 +56,7 @@ namespace Dictation.Presentation.ViewModels
         /// <param name="reviewProgressReader">只读查询当前语言每日复习进度的能力。</param>
         /// <param name="kanaProgressReader">只读查询日语独立五十音进度。</param>
         /// <param name="checkInReader">读取业务层判定的实际任务与打卡状态。</param>
+        /// <param name="reviewSessionReader">读取复习轮次，兼容只提供进度的宿主。</param>
         public HomeViewModel(
             SettingsService settingsService,
             IHomeNavigation homeNavigation,
@@ -62,8 +65,10 @@ namespace Dictation.Presentation.ViewModels
             ILearningSessionReader learningSessionReader,
             IReviewProgressReader reviewProgressReader,
             IKanaProgressReader kanaProgressReader,
-            IDailyCheckInReader checkInReader)
+            IDailyCheckInReader checkInReader,
+            IReviewSessionReader? reviewSessionReader = null)
         {
+            this.reviewSessionReader = reviewSessionReader;
             this.settingsService = settingsService
                 ?? throw new ArgumentNullException(nameof(settingsService));
             this.homeNavigation = homeNavigation
@@ -149,6 +154,9 @@ namespace Dictation.Presentation.ViewModels
                 KanaProgressErrorMessage = $"读取五十音进度失败：{exception.Message}";
             }
         }
+
+        public string LearningAction { get; private set; } = "开始学习";
+        public string ReviewAction { get; private set; } = "开始复习";
 
         public string CurrentLanguageLabel => selectedLanguage == LearningLanguage.Japanese
             ? "日语模式"
@@ -312,6 +320,36 @@ namespace Dictation.Presentation.ViewModels
             await RefreshReviewProgressAsync(cancellationToken);
             await RefreshKanaProgressAsync(cancellationToken);
             await RefreshCheckInAsync(cancellationToken);
+            await RefreshSessionActionsAsync(cancellationToken);
+        }
+
+        /// <summary>只读检查活动轮次，读取失败不把未知状态误报为新轮次。</summary>
+        private async Task RefreshSessionActionsAsync(CancellationToken cancellationToken)
+        {
+            var language = selectedLanguage;
+            var version = ++sessionRefreshVersion;
+            var learning = await ReadActionAsync("学习", async () =>
+                await learningSessionReader.GetActiveAsync(language, cancellationToken) is not null);
+            var review = await ReadActionAsync("复习", async () =>
+                reviewSessionReader is not null && await reviewSessionReader.GetActiveAsync(language, cancellationToken) is not null);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (language != selectedLanguage || version != sessionRefreshVersion) return;
+            LearningAction = learning;
+            ReviewAction = review;
+            OnPropertyChanged(nameof(LearningAction));
+            OnPropertyChanged(nameof(ReviewAction));
+        }
+
+        private static async Task<string> ReadActionAsync(string activity, Func<Task<bool>> hasSession)
+        {
+            try
+            {
+                return (await hasSession() ? "继续" : "开始") + activity;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                return activity + "轮次读取失败";
+            }
         }
 
         public bool IsLightThemeSelected => selectedThemeMode == ThemeMode.Light;
