@@ -32,7 +32,7 @@ namespace Dictation.Tests.Presentation
         [Theory]
         [InlineData(720)]
         [InlineData(1024)]
-        public void SearchDropDown_DoesNotCoverStageButton(int pageWidth)
+        public void SearchResults_SingleList_LeavesStageButtonAccessible(int pageWidth)
         {
             RunOnSta(() =>
             {
@@ -48,32 +48,23 @@ namespace Dictation.Tests.Presentation
                 WaitFor(() => viewModel.SearchCommand.CanExecute(null));
                 Assert.True(viewModel.SelectedResult is not null,
                     $"查询：{viewModel.Query}，候选数：{viewModel.Results.Count}，状态：{viewModel.EmptyStateText}，错误：{viewModel.ErrorMessage}");
-                viewModel.IsResultDropDownOpen = true;
                 FlushBindings();
                 page.UpdateLayout();
-                var queryBox = FindVisualChildren<ComboBox>(page).Single();
-                var stageButton = FindVisualChildren<Button>(page)
-                    .Single(button => string.Equals(
-                        button.Content as string,
-                        "加入导入收件箱",
-                        StringComparison.Ordinal));
-
+                var queryBox = FindVisualChildren<TextBox>(page).Single();
+                Assert.Empty(FindVisualChildren<ComboBox>(page));
+                var stageButton = FindVisualChildren<Button>(page).Single(button =>
+                    ReferenceEquals(button.Command, viewModel.StageSelectedCommand));
+                var list = FindVisualChildren<ListBox>(page).Single();
                 Assert.True(queryBox.ActualWidth > 0);
-                Assert.True(queryBox.IsDropDownOpen);
                 Assert.True(stageButton.ActualWidth > 0);
-                var popup = Assert.IsType<Popup>(queryBox.Template.FindName("PART_Popup", queryBox));
-                var popupContent = Assert.IsAssignableFrom<FrameworkElement>(popup.Child);
-                WaitFor(() => PresentationSource.FromVisual(popupContent) is not null);
-                var dropDownRight = popupContent.PointToScreen(new Point(popupContent.ActualWidth, 0)).X;
-                var stageButtonLeft = stageButton.PointToScreen(new Point()).X;
-
-                Assert.True(dropDownRight <= stageButtonLeft,
-                    $"宽度 {pageWidth} 下候选下拉层右缘 {dropDownRight} 遮住加入按钮左缘 {stageButtonLeft}。");
-
+                Assert.True(stageButton.IsEnabled);
+                Assert.True(list.TranslatePoint(new Point(), page).X >= 0);
+                var bounds = list.TransformToAncestor(page).TransformBounds(new Rect(list.RenderSize));
+                Assert.False(bounds.IntersectsWith(stageButton.TransformToAncestor(page)
+                    .TransformBounds(new Rect(stageButton.RenderSize))));
                 var selection = viewModel.SelectedResult;
                 RaiseKey(queryBox, Key.Escape);
                 FlushBindings();
-                Assert.False(queryBox.IsDropDownOpen);
                 Assert.Same(selection, viewModel.SelectedResult);
                 Assert.Equal("食べます", queryBox.Text);
             });
@@ -92,17 +83,15 @@ namespace Dictation.Tests.Presentation
 
                 var page = new LexiconLookupPage { DataContext = viewModel };
                 using var source = RenderControl(page);
-                var queryBox = FindVisualChildren<ComboBox>(page).Single();
-                var searchButton = FindVisualChildren<Button>(page)
-                    .Single(button => string.Equals(button.Content as string, "搜索", StringComparison.Ordinal));
-
+                var queryBox = FindVisualChildren<TextBox>(page).Single();
+                Assert.DoesNotContain(FindVisualChildren<Button>(page), button => Equals(button.Content, "搜索"));
                 queryBox.Text = "went";
                 FlushBindings();
                 Assert.Equal("went", viewModel.Query);
-                ExecuteSearch(searchButton, viewModel, result => result.Count > 0);
+                WaitFor(() => viewModel.Results.Count > 0);
                 Assert.Equal("go", viewModel.Results[0].Headword);
                 Assert.Equal("went", queryBox.Text);
-                queryBox.SelectedIndex = 1;
+                FindVisualChildren<ListBox>(page).Single().SelectedIndex = 1;
                 FlushBindings();
                 Assert.Same(viewModel.Results[1], viewModel.SelectedResult);
                 Assert.Equal("went", queryBox.Text);
@@ -133,25 +122,55 @@ namespace Dictation.Tests.Presentation
                 viewModel.Initialize(LearningLanguage.Japanese);
                 var page = new LexiconLookupPage { DataContext = viewModel };
                 using var source = RenderControl(page, width);
-                var queryBox = FindVisualChildren<ComboBox>(page).Single();
-                var searchButton = FindVisualChildren<Button>(page).Single(button => Equals(button.Content, "搜索"));
-                var queryEnd = queryBox.TranslatePoint(new Point(queryBox.ActualWidth, 0), page).X;
-                var buttonStart = searchButton.TranslatePoint(new Point(), page).X;
+                var queryBox = FindVisualChildren<TextBox>(page).Single();
+                var inboxButton = Assert.Single(FindVisualChildren<Button>(page), button => Equals(button.Content, "导入收件箱"));
+                var field = Assert.IsType<Border>(page.FindName("SearchField"));
+                var queryEnd = field.TranslatePoint(new Point(field.ActualWidth, 0), page).X;
+                var buttonStart = inboxButton.TranslatePoint(new Point(), page).X;
 
                 Assert.InRange(buttonStart - queryEnd, 0, 20);
-                Assert.InRange(buttonStart + searchButton.ActualWidth, 0, page.ActualWidth);
+                Assert.InRange(buttonStart + inboxButton.ActualWidth, 0, page.ActualWidth);
                 Assert.False(FindVisualChildren<ListBox>(page).Single().IsVisible);
                 Assert.DoesNotContain(FindVisualChildren<TextBlock>(page), text => text.IsVisible && text.Text == "全部词形");
-                queryBox.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
-                Assert.False(queryBox.IsDropDownOpen);
-                Assert.False(viewModel.IsResultDropDownOpen);
-
+                Assert.Empty(FindVisualChildren<ComboBox>(page));
+                Assert.False(queryBox.AcceptsReturn);
                 queryBox.Text = new string('語', 120);
                 FlushBindings();
                 page.UpdateLayout();
                 Assert.Equal(queryBox.Text, viewModel.Query);
-                Assert.InRange(searchButton.TranslatePoint(new Point(searchButton.ActualWidth, 0), page).X,
+                Assert.InRange(inboxButton.TranslatePoint(new Point(inboxButton.ActualWidth, 0), page).X,
                     0, page.ActualWidth);
+            });
+        }
+
+        [Fact]
+        public void Query_CompositionEnter_WaitsForCommittedText()
+        {
+            RunOnSta(() =>
+            {
+                using var directory = new TemporaryDirectory();
+                var model = CreateViewModel(new ApplicationPaths(directory.Path));
+                model.Initialize(LearningLanguage.Japanese);
+                var page = new LexiconLookupPage { DataContext = model };
+                using var source = RenderControl(page);
+                var editor = FindVisualChildren<TextBox>(page).Single();
+                var composition = new TextComposition(InputManager.Current, editor, "食");
+                editor.RaiseEvent(new TextCompositionEventArgs(Keyboard.PrimaryDevice, composition)
+                {
+                    RoutedEvent = TextCompositionManager.PreviewTextInputStartEvent
+                });
+                editor.Text = "しょ";
+                RaiseKey(editor, Key.Enter);
+                Assert.Empty(model.Query);
+                editor.RaiseEvent(new TextCompositionEventArgs(Keyboard.PrimaryDevice, composition)
+                {
+                    RoutedEvent = TextCompositionManager.TextInputEvent,
+                    Handled = true
+                });
+                editor.Text = "食";
+                WaitFor(() => model.Query == "食");
+                editor.Clear();
+                Assert.Empty(model.Query);
             });
         }
 
@@ -198,19 +217,7 @@ namespace Dictation.Tests.Presentation
                 new NavigationService(new TestScopeFactory()));
         }
 
-        private static void ExecuteSearch(
-            Button searchButton,
-            LexiconLookupViewModel viewModel,
-            Func<IReadOnlyList<LexiconLookupResultDto>, bool> completed)
-        {
-            Assert.NotNull(searchButton.Command);
-            searchButton.Command!.Execute(searchButton.CommandParameter);
-            WaitFor(() => viewModel.SearchCommand.CanExecute(null));
-            Assert.True(completed(viewModel.Results),
-                $"查询：{viewModel.Query}，候选数：{viewModel.Results.Count}，状态：{viewModel.EmptyStateText}，错误：{viewModel.ErrorMessage}");
-        }
-
-        private static void RaiseKey(ComboBox queryBox, Key key)
+        private static void RaiseKey(TextBox queryBox, Key key)
         {
             var keyEvent = new KeyEventArgs(
                 Keyboard.PrimaryDevice,

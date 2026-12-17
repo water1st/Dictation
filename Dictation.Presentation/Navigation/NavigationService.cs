@@ -653,7 +653,9 @@ namespace Dictation.Presentation.Navigation
 
                 var poppedEntry = currentEntry!;
                 backStack.RemoveAt(backStack.Count - 1);
+                (poppedEntry.ViewModel as LexiconLookupViewModel)?.Deactivate();
                 currentEntry = previousEntry;
+                (previousEntry.ViewModel as LexiconLookupViewModel)?.Activate();
                 pendingDisposals.Add(poppedEntry);
                 LastDirection = NavigationDirection.Backward;
                 transitionPending = true;
@@ -723,6 +725,7 @@ namespace Dictation.Presentation.Navigation
             var previousEntry = currentEntry
                 ?? throw new InvalidOperationException("首页尚未初始化。");
             if (previousEntry.ViewModel is SettingsViewModel settings) settings.CancelOperation();
+            (previousEntry.ViewModel as LexiconLookupViewModel)?.Deactivate();
             backStack.Add(previousEntry);
             currentEntry = nextEntry;
             LastDirection = NavigationDirection.Forward;

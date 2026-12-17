@@ -44,31 +44,42 @@ namespace Dictation.DataAccess.Lexicon
             {
                 await using var connection = connectionFactory.CreateEnglishConnection();
                 await connection.OpenAsync(cancellationToken);
+                // 只影响本次只读连接，减少按词形索引回表时的随机读取。
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "PRAGMA mmap_size = 536870912;", cancellationToken: cancellationToken));
                 await LexiconSqliteQuerySupport.EnsureSchemaVersionAsync(
                     connection,
                     "英语",
                     cancellationToken);
 
+                using var interrupt = cancellationToken.Register(() =>
+                    SQLitePCL.raw.sqlite3_interrupt(connection.Handle!));
                 var escapedQuery = LexiconSqliteQuerySupport.EscapeLikePattern(normalizedQuery);
                 // 谓词仅由内部模式选择；大小写策略与英语录入规范一致。
                 var matchCondition = exactOnly
                     ? "Forms.Surface = @Query COLLATE NOCASE"
                     : "Forms.Surface = @Query COLLATE NOCASE OR Forms.Surface LIKE @Prefix ESCAPE '\\'";
+                // Senses 没有 LexemeId 索引。固定连接顺序，使它只扫描一次，再按匹配词元查来源。
                 var learningSenseIds = (await connection.QueryAsync<string>(new CommandDefinition(
                     $"""
+                    WITH Matches AS MATERIALIZED (
+                        SELECT LexemeId, MIN(CASE WHEN Surface = @Query COLLATE NOCASE THEN 0 ELSE 1 END) AS Priority
+                        FROM json_each(@Prefixes) AS Prefixes CROSS JOIN Forms
+                        WHERE {LexiconSqliteQuerySupport.PrefixFilter} AND ({matchCondition})
+                        GROUP BY LexemeId
+                    )
                     SELECT LearningSenses.LearningSenseId
-                    FROM Forms
-                    INNER JOIN Senses ON Senses.LexemeId = Forms.LexemeId
-                    INNER JOIN LearningSenseSources ON LearningSenseSources.SenseId = Senses.SenseId
-                    INNER JOIN LearningSenses ON LearningSenses.LearningSenseId = LearningSenseSources.LearningSenseId
-                    WHERE {matchCondition}
+                    FROM Senses
+                    CROSS JOIN Matches ON Matches.LexemeId = Senses.LexemeId
+                    CROSS JOIN LearningSenseSources ON LearningSenseSources.SenseId = Senses.SenseId
+                    CROSS JOIN LearningSenses ON LearningSenses.LearningSenseId = LearningSenseSources.LearningSenseId
                     GROUP BY LearningSenses.LearningSenseId, LearningSenses.SortOrder
-                    ORDER BY MIN(CASE WHEN Forms.Surface = @Query COLLATE NOCASE THEN 0 ELSE 1 END),
-                             LearningSenses.SortOrder, LearningSenses.LearningSenseId
+                    ORDER BY MIN(Matches.Priority), LearningSenses.SortOrder, LearningSenses.LearningSenseId
                     LIMIT @Limit OFFSET @Offset;
                     """,
                     new
                     {
+                        Prefixes = LexiconSqliteQuerySupport.GetPrefixes(normalizedQuery),
                         Query = normalizedQuery,
                         Prefix = escapedQuery + "%",
                         Limit = limit,
@@ -76,6 +87,10 @@ namespace Dictation.DataAccess.Lexicon
                     },
                     cancellationToken: cancellationToken))).ToArray();
                 return await LoadLearningSensesAsync(connection, learningSenseIds, cancellationToken);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
             }
             catch (OperationCanceledException)
             {

@@ -21,6 +21,14 @@ namespace Dictation.Presentation.ViewModels
         private LexiconLookupResultDto? selectedResult;
         private string? errorMessage;
         private string emptyStateText = QueryPrompt;
+        private readonly SemaphoreSlim searchGate = new(1, 1);
+        private readonly HashSet<string> sourceIds = new(StringComparer.Ordinal);
+        private CancellationTokenSource? debounce;
+        private CancellationTokenSource? pending;
+        private Task currentSearch = Task.CompletedTask;
+        private int nextOffset;
+        private bool retryInbox;
+        private bool active = true;
         private int searchRevision;
         private bool isResultDropDownOpen;
         private bool isInitialized;
@@ -50,6 +58,8 @@ namespace Dictation.Presentation.ViewModels
                 ?? throw new ArgumentNullException(nameof(backNavigation));
             Results = new ObservableCollection<LexiconLookupResultDto>();
             SearchCommand = new AsyncCommand(() => SearchAsync());
+            RetryCommand = new AsyncCommand(() => retryInbox ? OpenInboxAsync() : SearchAsync());
+            OpenInboxCommand = new AsyncCommand(OpenInboxAsync, () => this.backNavigation is IHomeNavigation);
             BackCommand = new AsyncCommand(() => this.backNavigation.GoBackAsync());
             StageSelectedCommand = new AsyncCommand(async () =>
             {
@@ -96,6 +106,7 @@ namespace Dictation.Presentation.ViewModels
                 query = nextValue;
                 ResetSearchState();
                 OnPropertyChanged();
+                ScheduleSearch();
             }
         }
 
@@ -112,8 +123,13 @@ namespace Dictation.Presentation.ViewModels
                 }
 
                 selectedResult = value;
+                ScrollOffset = 0;
+                ImportStatusMessage = null;
+                ImportErrorMessage = null;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanStageSelected));
+                OnPropertyChanged(nameof(FormRows));
+                OnPropertyChanged(nameof(Attributes));
                 if (value is not null)
                 {
                     IsResultDropDownOpen = false;
@@ -122,6 +138,38 @@ namespace Dictation.Presentation.ViewModels
         }
 
         public ICommand SearchCommand { get; }
+
+        public string SurfaceHeading => selectedLanguage == LearningLanguage.Japanese ? "汉字写法" : "拼写";
+
+        public string DetailHeading => selectedLanguage == LearningLanguage.Japanese ? "假名" : "来源";
+
+        public IReadOnlyList<LookupFormRow> FormRows => LookupFormRow.Create(selectedResult);
+
+        public IEnumerable<string> Attributes => selectedResult is null
+            ? Array.Empty<string>()
+            : selectedResult.AttributeLabel.Split('；').Prepend(selectedResult.PartOfSpeechLabel).Distinct();
+
+        public ICommand RetryCommand { get; }
+
+        public ICommand OpenInboxCommand { get; }
+
+        private async Task OpenInboxAsync()
+        {
+            if (backNavigation is IHomeNavigation navigation)
+            {
+                try
+                {
+                    retryInbox = false;
+                    ErrorMessage = null;
+                    await navigation.OpenImportInboxAsync(SelectedLanguage);
+                }
+                catch (Exception exception)
+                {
+                    retryInbox = true;
+                    ErrorMessage = $"打开收件箱失败：{exception.Message}";
+                }
+            }
+        }
 
         public ICommand BackCommand { get; }
 
@@ -237,44 +285,147 @@ namespace Dictation.Presentation.ViewModels
 
             selectedLanguage = language;
             isInitialized = true;
+            OnPropertyChanged(nameof(SurfaceHeading));
+            OnPropertyChanged(nameof(DetailHeading));
             OnPropertyChanged(nameof(SelectedLanguage));
             OnPropertyChanged(nameof(WindowTitle));
             OnPropertyChanged(nameof(CanStageSelected));
+            ScheduleSearch();
         }
 
         /// <summary>
-        /// 使用当前查询文本检索词库，并更新结果选择、下拉框及空状态。
+        /// 回车和自动检索共享同一批请求，回车只跳过尚未结束的等待。
         /// </summary>
-        /// <param name="cancellationToken">取消检索的令牌。</param>
-        public async Task SearchAsync(CancellationToken cancellationToken = default)
+        public Task SearchAsync(CancellationToken cancellationToken = default)
         {
             EnsureInitialized();
-            var searchQuery = Query;
-            ResetSearchState();
-            var revision = searchRevision;
             cancellationToken.ThrowIfCancellationRequested();
-
-            if (string.IsNullOrWhiteSpace(searchQuery))
+            debounce?.Cancel();
+            if (!active || string.IsNullOrWhiteSpace(Query))
             {
-                return;
+                return Task.CompletedTask;
             }
 
-            EmptyStateText = "正在查词…";
+            if (!currentSearch.IsCompleted)
+            {
+                return currentSearch;
+            }
+
+            if (nextOffset > 0)
+            {
+                return ErrorMessage is null ? Task.CompletedTask : LoadMoreAsync();
+            }
+
+            currentSearch = ReadPageAsync(10, cancellationToken);
+            return currentSearch;
+        }
+
+        public bool HasMore { get; private set; }
+
+        public bool IsBusy => pending is not null;
+
+        internal Task LoadMoreAsync()
+        {
+            if (!active || !HasMore || !currentSearch.IsCompleted)
+            {
+                return currentSearch;
+            }
+
+            currentSearch = ReadPageAsync(20, CancellationToken.None);
+            return currentSearch;
+        }
+
+        internal void Deactivate()
+        {
+            active = false;
+            CancelSearch();
+            EmptyStateText = Results.Count == 0 ? QueryPrompt : string.Empty;
+        }
+
+        internal void Activate()
+        {
+            if (!active)
+            {
+                active = true;
+                ScheduleSearch();
+            }
+        }
+
+        private void ScheduleSearch()
+        {
+            if (active && isInitialized && Results.Count == 0 && !string.IsNullOrWhiteSpace(Query))
+            {
+                debounce = new CancellationTokenSource();
+                _ = WaitForInputAsync(debounce);
+            }
+        }
+
+        private async Task WaitForInputAsync(CancellationTokenSource delay)
+        {
             try
             {
-                var results = await lexiconSearch.SearchAsync(
-                    new LexiconSearchRequestDto(selectedLanguage, searchQuery),
-                    cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
+                await Task.Delay(200, delay.Token);
+                if (!delay.IsCancellationRequested)
+                {
+                    debounce = null;
+                    await SearchAsync();
+                }
+            }
+            catch (OperationCanceledException) when (delay.IsCancellationRequested)
+            {
+            }
+            finally
+            {
+                if (ReferenceEquals(debounce, delay))
+                {
+                    debounce = null;
+                }
 
+                delay.Dispose();
+            }
+        }
+
+        private async Task ReadPageAsync(int limit, CancellationToken cancellationToken)
+        {
+            var revision = searchRevision;
+            var offset = nextOffset;
+            var text = Query.Trim();
+            using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            pending = operation;
+            OnPropertyChanged(nameof(IsBusy));
+            retryInbox = false;
+            ErrorMessage = null;
+            EmptyStateText = offset == 0 ? "正在查词…" : "正在加载更多…";
+            try
+            {
+                // 旧查询可能尚未退出 SQLite。取消排队的中间值，只让最新请求取得执行权。
+                await searchGate.WaitAsync(operation.Token);
+                IReadOnlyList<LexiconLookupResultDto> page;
+                try
+                {
+                    var request = new LexiconSearchRequestDto(selectedLanguage, text, limit, offset);
+                    page = await Task.Run(() => lexiconSearch.SearchAsync(request, operation.Token), operation.Token);
+                }
+                finally
+                {
+                    searchGate.Release();
+                }
+
+                operation.Token.ThrowIfCancellationRequested();
                 if (revision != searchRevision)
                 {
                     return;
                 }
 
-                foreach (var result in results)
+                nextOffset += page.Count;
+                HasMore = page.Count == limit;
+                OnPropertyChanged(nameof(HasMore));
+                foreach (var result in page)
                 {
-                    Results.Add(result);
+                    if (sourceIds.Add(result.SourceSenseId))
+                    {
+                        Results.Add(result);
+                    }
                 }
 
                 if (Results.Count == 0)
@@ -283,17 +434,21 @@ namespace Dictation.Presentation.ViewModels
                     return;
                 }
 
-                lastSuccessfulSourceText = searchQuery.Trim().Normalize(System.Text.NormalizationForm.FormC);
-                SelectedResult = Results[0];
+                if (offset == 0)
+                {
+                    lastSuccessfulSourceText = text.Normalize(System.Text.NormalizationForm.FormC);
+                    SelectedResult = Results[0];
+                }
+
                 EmptyStateText = string.Empty;
+            }
+            catch (OperationCanceledException) when (revision != searchRevision)
+            {
+                // 编辑、清空或离页已使本次结果失效。
             }
             catch (OperationCanceledException)
             {
-                if (revision == searchRevision)
-                {
-                    EmptyStateText = QueryPrompt;
-                }
-
+                EmptyStateText = QueryPrompt;
                 throw;
             }
             catch (Exception exception)
@@ -301,7 +456,15 @@ namespace Dictation.Presentation.ViewModels
                 if (revision == searchRevision)
                 {
                     ErrorMessage = $"查词失败：{exception.Message}";
-                    EmptyStateText = "暂时无法显示结果。";
+                    EmptyStateText = offset == 0 ? "暂时无法显示结果。" : "加载更多失败，已保留当前结果。";
+                }
+            }
+            finally
+            {
+                if (revision == searchRevision)
+                {
+                    pending = null;
+                    OnPropertyChanged(nameof(IsBusy));
                 }
             }
         }
@@ -372,9 +535,24 @@ namespace Dictation.Presentation.ViewModels
             }
         }
 
-        private void ResetSearchState()
+        private void CancelSearch()
         {
             searchRevision++;
+            debounce?.Cancel();
+            pending?.Cancel();
+            pending = null;
+            currentSearch = Task.CompletedTask;
+            OnPropertyChanged(nameof(IsBusy));
+        }
+
+        private void ResetSearchState()
+        {
+            CancelSearch();
+            retryInbox = false;
+            sourceIds.Clear();
+            nextOffset = 0;
+            HasMore = false;
+            OnPropertyChanged(nameof(HasMore));
             IsResultDropDownOpen = false;
             lastSuccessfulSourceText = null;
             SelectedResult = null;

@@ -44,11 +44,16 @@ namespace Dictation.DataAccess.Lexicon
             {
                 await using var connection = connectionFactory.CreateJapaneseConnection();
                 await connection.OpenAsync(cancellationToken);
+                // 只影响本次只读连接，减少按词形索引回表时的随机读取。
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "PRAGMA mmap_size = 536870912;", cancellationToken: cancellationToken));
                 await LexiconSqliteQuerySupport.EnsureSchemaVersionAsync(
                     connection,
                     "日语",
                     cancellationToken);
 
+                using var interrupt = cancellationToken.Register(() =>
+                    SQLitePCL.raw.sqlite3_interrupt(connection.Handle!));
                 var escapedQuery = LexiconSqliteQuerySupport.EscapeLikePattern(normalizedQuery);
                 // 谓词仅由内部模式选择；用户输入始终使用 SQL 参数。
                 var matchCondition = exactOnly
@@ -56,17 +61,21 @@ namespace Dictation.DataAccess.Lexicon
                     : "Forms.Surface = @Query OR Forms.Surface LIKE @Prefix ESCAPE '\\'";
                 var entryIds = (await connection.QueryAsync<string>(new CommandDefinition(
                     $"""
-                    SELECT Forms.EntryId
-                    FROM Forms
-                    INNER JOIN Entries ON Entries.EntryId = Forms.EntryId
-                    WHERE {matchCondition}
-                    GROUP BY Forms.EntryId, Entries.SourceSequence, Entries.SenseIndex
-                    ORDER BY MIN(CASE WHEN Forms.Surface = @Query THEN 0 ELSE 1 END),
-                             Entries.SourceSequence, Entries.SenseIndex, Forms.EntryId
+                    WITH Matches AS (
+                        SELECT EntryId, MIN(CASE WHEN Surface = @Query THEN 0 ELSE 1 END) AS Priority
+                        FROM json_each(@Prefixes) AS Prefixes CROSS JOIN Forms
+                        WHERE {LexiconSqliteQuerySupport.PrefixFilter} AND ({matchCondition})
+                        GROUP BY EntryId
+                    )
+                    SELECT Matches.EntryId
+                    FROM Matches
+                    JOIN Entries ON Entries.EntryId = Matches.EntryId
+                    ORDER BY Matches.Priority, Entries.SourceSequence, Entries.SenseIndex, Matches.EntryId
                     LIMIT @Limit OFFSET @Offset;
                     """,
                     new
                     {
+                        Prefixes = LexiconSqliteQuerySupport.GetPrefixes(normalizedQuery),
                         Query = normalizedQuery,
                         Prefix = escapedQuery + "%",
                         Limit = limit,
@@ -79,6 +88,10 @@ namespace Dictation.DataAccess.Lexicon
                 }
 
                 return await LoadEntriesAsync(connection, entryIds, cancellationToken);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
             }
             catch (OperationCanceledException)
             {

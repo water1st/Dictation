@@ -9,6 +9,53 @@ namespace Dictation.DataAccess.Lexicon
     internal static class LexiconSqliteQuerySupport
     {
         /// <summary>
+        /// SQLite 的 LIKE 默认只折叠 ASCII 大小写，发行库的词形索引使用二进制排序。
+        /// 展开前三个 ASCII 字母的大小写，最多八段，其余部分仍由原谓词核对。
+        /// </summary>
+        public static string GetPrefixes(string query)
+        {
+            var positions = new List<int>(3);
+            var length = query.Length;
+            for (var i = 0; i < query.Length; i++)
+            {
+                if (!char.IsAsciiLetter(query[i]))
+                {
+                    continue;
+                }
+
+                if (positions.Count == 3)
+                {
+                    length = i;
+                    break;
+                }
+
+                positions.Add(i);
+            }
+
+            var prefixes = new string[1 << positions.Count];
+            var buffer = query[..length].ToCharArray();
+            for (var mask = 0; mask < prefixes.Length; mask++)
+            {
+                for (var bit = 0; bit < positions.Count; bit++)
+                {
+                    var index = positions[bit];
+                    buffer[index] = (mask & (1 << bit)) == 0
+                        ? char.ToLowerInvariant(query[index])
+                        : char.ToUpperInvariant(query[index]);
+                }
+
+                prefixes[mask] = new string(buffer);
+            }
+
+            return System.Text.Json.JsonSerializer.Serialize(prefixes);
+        }
+
+        // UTF-8 的合法后续字节均小于 FF，因此上界覆盖该前缀的全部写法。
+        public const string PrefixFilter = """
+            Surface >= Prefixes.value AND Surface < CAST(Prefixes.value || x'FF' AS TEXT)
+            """;
+
+        /// <summary>
         /// 转义 LIKE 模式的反斜杠、百分号和下划线，按字面检索用户输入。
         /// </summary>
         /// <param name="value">需要按字面匹配的原始文本。</param>
