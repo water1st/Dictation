@@ -11,12 +11,8 @@
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}">
-            <Setter Property="Padding" Value="16,9" />
-        </Style>
-        <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-
-        </Style>
+        <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}" />
+        <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}" />
         </ResourceDictionary>
     </UserControl.Resources>
 

@@ -33,7 +33,7 @@ namespace Dictation.Tests.Presentation
             }
             else
             {
-                Assert.Equal(0.55, button.Opacity);
+                Assert.Equal(0.52, button.Opacity);
             }
             return Task.CompletedTask;
         });

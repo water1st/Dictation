@@ -19,23 +19,15 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="ThumbBody" Margin="3" CornerRadius="4" Opacity="0.65"
+                    <Border x:Name="ThumbBody" Margin="3" CornerRadius="4" Opacity="0.48"
                             Background="{DynamicResource SecondaryForegroundBrush}"
-                            BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ScrollBar}}" BorderThickness="1" />
+                            BorderBrush="Transparent" BorderThickness="0" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ThumbBody" Property="Opacity" Value="1" />
-                            <Setter TargetName="ThumbBody" Property="Background" Value="{DynamicResource ForegroundBrush}" />
-                        </Trigger>
-                        <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="True">
-                            <Setter TargetName="ThumbBody" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                        </DataTrigger>
-                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter TargetName="ThumbBody" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            <Setter TargetName="ThumbBody" Property="Opacity" Value="0.75" />
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
                             <Setter TargetName="ThumbBody" Property="Opacity" Value="1" />
-                            <Setter TargetName="ThumbBody" Property="Background" Value="{DynamicResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -57,7 +49,7 @@
                 <ControlTemplate TargetType="ScrollBar">
                     <Grid x:Name="Root" Background="{TemplateBinding Background}">
                         <Border x:Name="Rail" Margin="3" CornerRadius="4"
-                                Background="{DynamicResource BorderBrush}" Opacity="0" />
+                                Background="Transparent" />
                         <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
                             <Track.Resources>
                                 <!-- Track 使用这两个值的一半计算最小滑块长度及剩余拖动行程。 -->
@@ -85,11 +77,8 @@
                             <Setter TargetName="DecreasePage" Property="Command" Value="{x:Static ScrollBar.PageLeftCommand}" />
                             <Setter TargetName="IncreasePage" Property="Command" Value="{x:Static ScrollBar.PageRightCommand}" />
                         </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Rail" Property="Opacity" Value="0.4" />
-                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Root" Property="Opacity" Value="0.35" />
+                            <Setter TargetName="Root" Property="Opacity" Value="0.52" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

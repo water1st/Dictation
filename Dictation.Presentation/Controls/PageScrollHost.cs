@@ -50,6 +50,35 @@ namespace Dictation.Presentation.Controls
             base.OnContentChanged(oldContent, newContent);
         }
 
+        /// <summary>内层列表在滚动边界仍会吞掉滚轮，提前将后续输入交给可滚动的外层。</summary>
+        protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
+        {
+            base.OnPreviewMouseWheel(e);
+            if (e.Handled || e.Delta == 0 || e.OriginalSource is not Visual source)
+            {
+                return;
+            }
+
+            var reachedBoundary = false;
+            for (DependencyObject? node = source; node != null && node != this; node = VisualTreeHelper.GetParent(node))
+            {
+                if (node is not ScrollViewer viewer || !viewer.IsEnabled)
+                {
+                    continue;
+                }
+
+                if (e.Delta > 0 ? viewer.VerticalOffset > 0 : viewer.VerticalOffset < viewer.ScrollableHeight)
+                {
+                    if (reachedBoundary)
+                    {
+                        ForwardWheel(viewer, e);
+                    }
+                    return;
+                }
+                reachedBoundary = true;
+            }
+        }
+
         /// <summary>轨道位于内容之外，将其滚轮输入交给原容器，沿用原生增量和边界处理。</summary>
         protected override void OnMouseWheel(MouseWheelEventArgs e)
         {
@@ -57,14 +86,19 @@ namespace Dictation.Presentation.Controls
                 && e.OriginalSource is DependencyObject source
                 && (ReferenceEquals(source, pageScrollBar) || pageScrollBar.IsAncestorOf(source)))
             {
-                var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
-                {
-                    RoutedEvent = Mouse.MouseWheelEvent
-                };
-                targetViewer.RaiseEvent(forwarded);
-                e.Handled = forwarded.Handled;
+                ForwardWheel(targetViewer, e);
             }
             base.OnMouseWheel(e);
+        }
+
+        private static void ForwardWheel(ScrollViewer viewer, MouseWheelEventArgs e)
+        {
+            var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+            {
+                RoutedEvent = Mouse.MouseWheelEvent
+            };
+            viewer.RaiseEvent(forwarded);
+            e.Handled = forwarded.Handled;
         }
 
         /// <summary>读取滚动容器是否承担页面主滚动。</summary>
@@ -117,9 +151,7 @@ namespace Dictation.Presentation.Controls
             targetViewer.SetCurrentValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Hidden);
             targetViewer.ScrollChanged += OnViewerScrollChanged;
             targetViewer.IsEnabledChanged += OnViewerIsEnabledChanged;
-            targetViewer.IsKeyboardFocusWithinChanged += OnViewerFocusChanged;
             SynchronizeBar();
-            SynchronizeFocus();
         }
 
         private void DetachViewer()
@@ -130,13 +162,11 @@ namespace Dictation.Presentation.Controls
                 targetViewer = null;
                 previous.ScrollChanged -= OnViewerScrollChanged;
                 previous.IsEnabledChanged -= OnViewerIsEnabledChanged;
-                previous.IsKeyboardFocusWithinChanged -= OnViewerFocusChanged;
                 previous.SetCurrentValue(ScrollViewer.VerticalScrollBarVisibilityProperty, originalVisibility);
             }
             if (pageScrollBar is not null)
             {
                 pageScrollBar.Visibility = Visibility.Collapsed;
-                pageScrollBar.ClearValue(BorderBrushProperty);
             }
         }
 
@@ -151,27 +181,6 @@ namespace Dictation.Presentation.Controls
         private void OnViewerIsEnabledChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             SynchronizeBar();
-        }
-
-        private void OnViewerFocusChanged(object sender, DependencyPropertyChangedEventArgs e)
-        {
-            SynchronizeFocus();
-        }
-
-        private void SynchronizeFocus()
-        {
-            if (pageScrollBar is null)
-            {
-                return;
-            }
-            if (targetViewer?.IsKeyboardFocusWithin == true)
-            {
-                pageScrollBar.SetResourceReference(BorderBrushProperty, "AccentBrush");
-            }
-            else
-            {
-                pageScrollBar.ClearValue(BorderBrushProperty);
-            }
         }
 
         private void SynchronizeBar()

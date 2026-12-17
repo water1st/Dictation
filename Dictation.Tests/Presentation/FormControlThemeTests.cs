@@ -37,7 +37,10 @@ namespace Dictation.Tests.Presentation
                 var content = Assert.Single(Children<ContentPresenter>(choice));
                 Assert.Equal(ColorOf(host, "ForegroundBrush"), ((SolidColorBrush)content.GetValue(TextElement.ForegroundProperty)).Color);
                 choice.IsEnabled = false;
-                Assert.Contains(Children<Border>(choice), border => border.Opacity < 1);
+                Assert.Contains(Children<Border>(choice), border => border.Opacity == 0.52);
+                var indicator = (Border)choice.Template.FindName("Indicator", choice);
+                Assert.Equal(18, indicator.ActualWidth);
+                Assert.Equal(new CornerRadius(radio ? 9 : 5), indicator.CornerRadius);
                 choice.IsEnabled = true;
                 if (!radio)
                 {
@@ -64,7 +67,8 @@ namespace Dictation.Tests.Presentation
                 ThemePalette.Apply(host.Resources, theme);
                 Layout(host);
                 Assert.IsType<ScrollViewer>(input.Template.FindName("PART_ContentHost", input));
-                Assert.Contains(Children<Border>(input), border => border.CornerRadius.TopLeft > 0);
+                Assert.Contains(Children<Border>(input), border => border.CornerRadius == new CornerRadius(10));
+                Assert.Equal(new Thickness(14, 11, 14, 11), input.Padding);
                 Assert.Equal(ColorOf(host, "ForegroundBrush"), ((SolidColorBrush)input.Foreground).Color);
                 Assert.Equal(ColorOf(host, "AccentBrush"), ((SolidColorBrush)input.CaretBrush).Color);
                 input.SetCurrentValue(TextBox.TextProperty, multiline ? "日本語\r\nEnglish" : "日本語 English");

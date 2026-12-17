@@ -28,9 +28,14 @@ namespace Dictation.Tests.Presentation
                 var track = Assert.IsType<Track>(bar.Template.FindName("PART_Track", bar));
                 Assert.NotNull(track.Thumb);
                 var borders = FormControlThemeTests.Children<Border>(track.Thumb).ToArray();
-                var expected = theme == ResolvedTheme.Light ? Color.FromRgb(100, 116, 139) : Color.FromRgb(172, 184, 204);
+                var expected = theme == ResolvedTheme.Light ? Color.FromRgb(84, 100, 124) : Color.FromRgb(172, 184, 204);
                 Assert.Contains(borders, border => border.Background is SolidColorBrush brush && brush.Color == expected
                     && border.CornerRadius.TopLeft >= 3);
+                var body = Assert.Single(borders);
+                Assert.Equal(new Thickness(0), body.BorderThickness);
+                Assert.InRange(body.Opacity, 0.1, 0.6);
+                var rail = Assert.IsType<Border>(bar.Template.FindName("Rail", bar));
+                Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(rail.Background).Color);
                 var thickness = orientation == Orientation.Vertical ? bar.ActualWidth : bar.ActualHeight;
                 Assert.InRange(thickness, 10, 14);
                 Assert.True(track.DecreaseRepeatButton.IsHitTestVisible);

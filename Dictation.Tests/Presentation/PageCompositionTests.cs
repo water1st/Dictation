@@ -87,7 +87,7 @@ namespace Dictation.Tests.Presentation
             var host = FormControlThemeTests.CreateHost(page);
             FormControlThemeTests.Layout(host);
             var frame = Assert.IsType<Grid>(page.Content);
-            Assert.Equal(new Thickness(32, 24, 32, 24), frame.Margin);
+            Assert.Equal(new Thickness(32, 24, 32, 28), frame.Margin);
             host.Resources["PageContentMargin"] = new Thickness(36, 28, 36, 28);
             FormControlThemeTests.Layout(host);
             Assert.Equal(new Thickness(36, 28, 36, 28), frame.Margin);

@@ -11,9 +11,7 @@
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style x:Key="InboxButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}">
-            <Setter Property="Margin" Value="0,0,10,0" />
-        </Style>
+        <Style x:Key="InboxButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}" />
 
         <Style x:Key="InboxListItemStyle" TargetType="ListBoxItem">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
@@ -256,16 +254,12 @@
             </Grid>
         </ScrollViewer>
 
-        <Grid Grid.Row="3" Margin="0,18,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <StackPanel Grid.Row="3" Margin="0,18,0,0">
             <TextBlock Style="{DynamicResource BodyTextStyle}" VerticalAlignment="Center"
                        Foreground="{DynamicResource ErrorBrush}"
                        Text="{Binding ErrorMessage}"
                        TextWrapping="Wrap" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <controls:ActionGroup HorizontalAlignment="Right">
                 <Button Tag="{StaticResource ListIconGeometry}" Command="{Binding OpenSelectedDetailCommand}"
                         Content="查看详情"
                         Style="{StaticResource InboxButtonStyle}" />
@@ -281,7 +275,7 @@
                         Content="丢弃"
                         IsEnabled="{Binding CanDecide}"
                         Style="{StaticResource InboxButtonStyle}" />
-            </StackPanel>
-        </Grid>
+            </controls:ActionGroup>
+        </StackPanel>
     </Grid>
 </UserControl>

@@ -1,8 +1,14 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Thickness x:Key="PageContentMargin">32,24</Thickness>
+    <Thickness x:Key="PageContentMargin">32,24,32,28</Thickness>
+    <Thickness x:Key="CompactPageContentMargin">20,16</Thickness>
+    <Thickness x:Key="DetailPadding">24</Thickness>
+    <Thickness x:Key="BadgePadding">9,3</Thickness>
+    <CornerRadius x:Key="PanelRadius">18</CornerRadius>
+    <CornerRadius x:Key="ListItemRadius">14</CornerRadius>
+    <CornerRadius x:Key="BadgeRadius">7</CornerRadius>
     <Thickness x:Key="ContentCardPadding">20</Thickness>
-    <Thickness x:Key="SectionBottomMargin">0,0,0,20</Thickness>
+    <Thickness x:Key="SectionBottomMargin">0,0,0,24</Thickness>
     <Thickness x:Key="DescriptionTopMargin">0,6,0,0</Thickness>
     <Style x:Key="HeaderTextGroupStyle" TargetType="StackPanel">
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -26,5 +32,32 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Surface" Background="Transparent" CornerRadius="{DynamicResource ListItemRadius}"
+                            Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource NeutralBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Surface" Property="Opacity" Value="0.52" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

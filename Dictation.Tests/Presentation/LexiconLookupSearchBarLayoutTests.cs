@@ -95,8 +95,9 @@ namespace Dictation.Tests.Presentation
 
                     Assert.InRange(Math.Abs(queryBounds.Height - buttonBounds.Height), 0, 1);
                     Assert.InRange(Math.Abs(queryBounds.Top - buttonBounds.Top), 0, 1);
-                    Assert.Equal(buttonText.FontSize, label.FontSize);
-                    Assert.Equal(buttonText.FontSize, editor.FontSize);
+                    Assert.Equal(15, buttonText.FontSize);
+                    Assert.Equal(16, label.FontSize);
+                    Assert.Equal(16, editor.FontSize);
                     Assert.InRange(buttonBounds.Left - queryBounds.Right, 8, 20);
                     Assert.InRange(searchRow.ActualWidth - search.TranslatePoint(new Point(search.ActualWidth, 0), searchRow).X, 0, 1);
                     var card = Ancestor<Border>(searchRow);

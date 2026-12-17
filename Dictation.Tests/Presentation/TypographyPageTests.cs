@@ -11,27 +11,27 @@ namespace Dictation.Tests.Presentation
     {
         [Theory]
         [InlineData(typeof(HomePage), "今天想练什么？", 40)]
-        [InlineData(typeof(KanaPlanPage), "假名小练习", 40)]
-        [InlineData(typeof(KanaSessionPage), "五十音听写", 40)]
-        [InlineData(typeof(McpSettingsPage), "MCP 设置", 40)]
-        [InlineData(typeof(SettingsPage), "外观与主题", 24)]
-        [InlineData(typeof(TextImportPage), "", 28)]
-        [InlineData(typeof(LearningPlanPage), "", 28)]
-        [InlineData(typeof(ReviewPlanPage), "", 28)]
-        [InlineData(typeof(ReviewLibraryPage), "", 28)]
-        [InlineData(typeof(ImportInboxListPage), "", 28)]
-        [InlineData(typeof(ImportInboxDetailPage), "", 28)]
-        [InlineData(typeof(LexiconLookupPage), "", 28)]
-        [InlineData(typeof(WrongAnswerListPage), "", 28)]
-        [InlineData(typeof(PracticeSessionPage), "", 28)]
-        [InlineData(typeof(StatisticsPage), "", 28)]
-        [InlineData(typeof(LanguageWorkspacePage), "", 32)]
+        [InlineData(typeof(KanaPlanPage), "假名小练习", 30)]
+        [InlineData(typeof(KanaSessionPage), "五十音听写", 30)]
+        [InlineData(typeof(McpSettingsPage), "MCP 设置", 30)]
+        [InlineData(typeof(SettingsPage), "外观与主题", 20)]
+        [InlineData(typeof(TextImportPage), "", 30)]
+        [InlineData(typeof(LearningPlanPage), "", 30)]
+        [InlineData(typeof(ReviewPlanPage), "", 30)]
+        [InlineData(typeof(ReviewLibraryPage), "", 30)]
+        [InlineData(typeof(ImportInboxListPage), "", 30)]
+        [InlineData(typeof(ImportInboxDetailPage), "", 30)]
+        [InlineData(typeof(LexiconLookupPage), "", 30)]
+        [InlineData(typeof(WrongAnswerListPage), "", 30)]
+        [InlineData(typeof(PracticeSessionPage), "", 30)]
+        [InlineData(typeof(StatisticsPage), "", 30)]
+        [InlineData(typeof(LanguageWorkspacePage), "", 30)]
         public Task Page_TextRoles_PreserveOriginalHeadingHierarchy(Type pageType, string title, double titleSize) => ReviewPlanPageTests.RunStaAsync(() =>
         {
             var page = (UserControl)Activator.CreateInstance(pageType)!;
             var host = FormControlThemeTests.CreateHost(page);
             FormControlThemeTests.Layout(host);
-            Assert.Equal(14d, page.FontSize);
+            Assert.Equal(15d, page.FontSize);
             var heading = Assert.Single(FormControlThemeTests.Children<TextBlock>(page), text =>
                 title.Length > 0
                     ? text.Text == title && text.TemplatedParent is not ContentPresenter
@@ -39,14 +39,14 @@ namespace Dictation.Tests.Presentation
                         (pageType == typeof(ImportInboxDetailPage) ? "SourceText" :
                             pageType == typeof(LanguageWorkspacePage) ? "CurrentLanguageLabel" : "WindowTitle"));
             Assert.Equal(titleSize, heading.FontSize);
-            Assert.Equal(FontWeights.SemiBold, heading.FontWeight);
+            Assert.Equal(FontWeights.Bold, heading.FontWeight);
             foreach (var button in FormControlThemeTests.Children<Button>(page))
             {
                 if (button.Content is string label)
                 {
                     var isLargeSettingsAction = pageType == typeof(SettingsPage)
                         && label is "批量导入词表" or "导入收件箱" or "学习计划" or "复习计划";
-                    var expectedSize = isLargeSettingsAction ? 28d : label == "🔊" ? 24d : 16d;
+                    var expectedSize = isLargeSettingsAction ? 28d : label is "外观与主题" or "词表导入" or "学习与复习" or "MCP" ? 16d : 15d;
                     Assert.Equal(expectedSize, button.FontSize);
                     if (isLargeSettingsAction)
                     {
@@ -74,13 +74,14 @@ namespace Dictation.Tests.Presentation
             var host = FormControlThemeTests.CreateHost(page);
             FormControlThemeTests.Layout(host);
             host.Resources["ControlFontSize"] = 17d;
+            host.Resources["ActionFontSize"] = 18d;
             FormControlThemeTests.Layout(host);
-            Assert.Equal(14d, page.FontSize);
+            Assert.Equal(15d, page.FontSize);
             var choices = FormControlThemeTests.Children<Control>(page)
                 .Where(control => control is CheckBox or RadioButton).ToArray();
             Assert.NotEmpty(choices);
             Assert.All(choices, control => Assert.Equal(17d, control.FontSize));
-            Assert.All(FormControlThemeTests.Children<Button>(page), button => Assert.Equal(17d, button.FontSize));
+            Assert.All(FormControlThemeTests.Children<Button>(page), button => Assert.Equal(18d, button.FontSize));
             return Task.CompletedTask;
         });
 
@@ -108,7 +109,7 @@ namespace Dictation.Tests.Presentation
                 button.ApplyTemplate();
                 var border = FormControlThemeTests.Children<Border>(button).FirstOrDefault();
                 Assert.NotNull(border);
-                Assert.Equal(new CornerRadius(14), border.CornerRadius);
+                Assert.Equal(new CornerRadius(12), border.CornerRadius);
             }
             return Task.CompletedTask;
         });
@@ -157,7 +158,7 @@ namespace Dictation.Tests.Presentation
             Assert.All(languageTitles, text =>
             {
                 Assert.Equal(65d, text.FontSize);
-                Assert.Equal(FontWeights.SemiBold, text.FontWeight);
+                Assert.Equal(FontWeights.Bold, text.FontWeight);
             });
             var feature = Assert.Single(FormControlThemeTests.Children<TextBlock>(workspace), text => text.Text == "开始学习");
             Assert.Equal(28d, feature.FontSize);
@@ -165,7 +166,7 @@ namespace Dictation.Tests.Presentation
             FormControlThemeTests.Layout(host);
             Assert.All(languageTitles, text => Assert.Equal(27d, text.FontSize));
             Assert.Equal(28d, feature.FontSize);
-            Assert.Equal(14d, home.FontSize);
+            Assert.Equal(15d, home.FontSize);
             return Task.CompletedTask;
         });
 
@@ -185,7 +186,7 @@ namespace Dictation.Tests.Presentation
                 .Where(control => control is CheckBox or RadioButton or TextBox or ComboBox or Button)
                 .Where(control => control.TemplatedParent is null).ToArray();
             Assert.NotEmpty(peers);
-            Assert.All(peers, control => Assert.Equal(16d, control.FontSize));
+            Assert.All(peers, control => Assert.Equal(control is Button ? 15d : 16d, control.FontSize));
             return Task.CompletedTask;
         });
 
@@ -201,7 +202,7 @@ namespace Dictation.Tests.Presentation
                 input.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path?.Path == "AnswerText");
             Assert.Equal(28d, answer.FontSize);
             var button = FormControlThemeTests.Children<Button>(page).First(action => action.Content is string label && label != "🔊");
-            Assert.Equal(16d, button.FontSize);
+            Assert.Equal(15d, button.FontSize);
             return Task.CompletedTask;
         });
 
@@ -229,12 +230,12 @@ namespace Dictation.Tests.Presentation
             var page = new LanguageWorkspacePage();
             var host = FormControlThemeTests.CreateHost(page);
             FormControlThemeTests.Layout(host);
-            host.Resources["BodyFontSize"] = 15d;
+            host.Resources["BodyFontSize"] = 16d;
             FormControlThemeTests.Layout(host);
             var description = Assert.Single(FormControlThemeTests.Children<TextBlock>(page), text => text.Text == "继续学习开启新轮");
             var progress = (TextBlock)page.FindName("LearningProgressText");
-            Assert.Equal(15d, description.FontSize);
-            Assert.Equal(15d, progress.FontSize);
+            Assert.Equal(16d, description.FontSize);
+            Assert.Equal(16d, progress.FontSize);
             Assert.Equal(FontWeights.Normal, description.FontWeight);
             Assert.Equal(FontWeights.SemiBold, progress.FontWeight);
             Assert.Equal(28d, Assert.Single(FormControlThemeTests.Children<TextBlock>(page), text => text.Text == "开始学习").FontSize);

@@ -6,7 +6,9 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="20,18" />
+        <Setter Property="Padding" Value="20" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FontFamily" Value="{DynamicResource InterfaceFont}" />
         <Setter Property="MinHeight" Value="80" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -14,11 +16,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" CornerRadius="18">
+                            BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource PanelRadius}">
                         <DockPanel>
                             <Path x:Name="CardIcon" DockPanel.Dock="Left" Margin="0,0,16,0" VerticalAlignment="Center"
                                   Width="{TemplateBinding FontSize}" Height="{TemplateBinding FontSize}" Stretch="Uniform"
-                                  StrokeThickness="1.7" Stroke="{TemplateBinding Foreground}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  StrokeThickness="1.8" Stroke="{TemplateBinding Foreground}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                   Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                               TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontSize="{TemplateBinding FontSize}" />
@@ -39,7 +41,26 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.7" /></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.52" /></Trigger>
         </Style.Triggers>
+    </Style>
+    <Style x:Key="LanguageEntryButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="TaskCardButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}">
+        <Setter Property="Padding" Value="24,20" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style x:Key="TaskPlanButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}">
+        <Setter Property="Padding" Value="24,8" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="FontSize" Value="{DynamicResource ActionFontSize}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="GroupedToolButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}">
+        <Setter Property="FontSize" Value="{DynamicResource ListTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 </ResourceDictionary>

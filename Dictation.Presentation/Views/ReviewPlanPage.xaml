@@ -11,10 +11,6 @@
             <ResourceDictionary Source="/Dictation;component/Theme/FormControls.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
-        <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
-            <Setter Property="Padding" Value="16,10" />
-            <Setter Property="Margin" Value="0,0,8,8" />
-        </Style>
         <Style TargetType="CheckBox" BasedOn="{StaticResource FormCheckBoxStyle}">
             <Setter Property="Margin" Value="0,0,20,10" />
         </Style>
@@ -59,12 +55,12 @@
     <Grid Margin="{DynamicResource PageContentMargin}">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <TextBlock Style="{DynamicResource PageTitleTextStyle}" Text="{Binding WindowTitle}" Margin="0,0,0,14" TextWrapping="Wrap" />
-        <WrapPanel Grid.Row="1">
+        <controls:ActionGroup Grid.Row="1" Margin="0,0,0,8" HorizontalAlignment="Left">
             <Button Content="保存计划" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryActionButtonStyle}"
-                    Margin="0,0,8,8" Tag="{StaticResource SaveIconGeometry}" />
+                    Tag="{StaticResource SaveIconGeometry}" />
             <Button Content="重新加载" Command="{Binding RefreshCommand}" Tag="{StaticResource RefreshIconGeometry}" />
             <Button Tag="{StaticResource StopIconGeometry}" Content="取消操作" Command="{Binding CancelCommand}" />
-        </WrapPanel>
+        </controls:ActionGroup>
         <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,10,12,0">
                 <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="{Binding StatusMessage}" TextWrapping="Wrap" Margin="0,0,0,16" />

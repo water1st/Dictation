@@ -179,7 +179,7 @@ namespace Dictation.Tests.Presentation
                     {
                         ThemePalette.Apply(host.Resources, theme);
                         Drain();
-                        var expected = theme == ResolvedTheme.Dark ? Color.FromRgb(172, 184, 204) : Color.FromRgb(100, 116, 139);
+                        var expected = theme == ResolvedTheme.Dark ? Color.FromRgb(172, 184, 204) : Color.FromRgb(84, 100, 124);
                         Assert.Contains(FormControlThemeTests.Children<Border>(thumb), border =>
                             border.Background is SolidColorBrush brush && brush.Color == expected);
                     }

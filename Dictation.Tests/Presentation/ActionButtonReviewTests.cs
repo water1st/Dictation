@@ -10,7 +10,7 @@ using Path = System.Windows.Shapes.Path;
 
 namespace Dictation.Tests.Presentation
 {
-    /// <summary>验证评审要求的全量图文、粉色体系及尺寸比例。</summary>
+    /// <summary>验证评审要求的全量图文、语义配色及尺寸比例。</summary>
     public sealed class ActionButtonReviewTests
     {
         public static IEnumerable<object[]> Pages()
@@ -50,7 +50,7 @@ namespace Dictation.Tests.Presentation
 
         [Theory]
         [MemberData(nameof(Pages))]
-        public Task Actions_PageOverrides_PreservePinkContainers(Type pageType)
+        public Task Actions_PageOverrides_PreserveRoleColors(Type pageType)
         {
             return ReviewPlanPageTests.RunStaAsync(() =>
             {
@@ -81,8 +81,14 @@ namespace Dictation.Tests.Presentation
                             if (page is HomePage) Assert.Contains(LogicalChildren(button), child => child is LanguageBadge);
                             continue;
                         }
-                        Assert.True(color.A == 255 && color.R > color.B && color.B > color.G,
-                            $"{pageType.Name} 的 {button.Content} 在 {theme} 下未使用粉色背景：{color}。");
+                        var primary = page.TryFindResource("PrimaryActionButtonStyle");
+                        var isPrimary = false;
+                        for (var style = button.Style; style is not null; style = style.BasedOn)
+                        {
+                            isPrimary |= ReferenceEquals(style, primary);
+                        }
+                        var key = isPrimary ? "PrimaryActionBrush" : "CardBackgroundBrush";
+                        Assert.Equal(((SolidColorBrush)host.Resources[key]).Color, color);
                     }
                 }
                 return Task.CompletedTask;
@@ -175,7 +181,7 @@ namespace Dictation.Tests.Presentation
         [Theory]
         [InlineData(ResolvedTheme.Light)]
         [InlineData(ResolvedTheme.Dark)]
-        public Task Actions_AllRoles_UsePinkContainers(ResolvedTheme theme)
+        public Task Actions_AllRoles_UseRoleColors(ResolvedTheme theme)
         {
             return ReviewPlanPageTests.RunStaAsync(() =>
             {
@@ -187,8 +193,57 @@ namespace Dictation.Tests.Presentation
                     ThemePalette.Apply(host.Resources, theme);
                     FormControlThemeTests.Layout(host);
                     var color = Assert.IsType<SolidColorBrush>(button.Background).Color;
-                    Assert.True(color.A == 255 && color.R > color.B && color.B > color.G,
-                        $"{theme} 的 {key} 应使用粉色背景，实际为 {color}。");
+                    var brush = key == "PrimaryActionButtonStyle" ? "PrimaryActionBrush" : "CardBackgroundBrush";
+                    Assert.Equal(((SolidColorBrush)host.Resources[brush]).Color, color);
+                    if (key == "DestructiveActionButtonStyle")
+                    {
+                        Assert.Same(host.Resources["ErrorBrush"], button.Foreground);
+                    }
+                }
+                return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData(640, false)]
+        [InlineData(220, true)]
+        public Task ActionGroup_AvailableWidth_AlignsVisiblePeers(double width, bool stacked)
+        {
+            return ReviewPlanPageTests.RunStaAsync(() =>
+            {
+                var group = new Dictation.Presentation.Controls.ActionGroup();
+                var host = FormControlThemeTests.CreateHost(group);
+                host.Width = width;
+                ThemePalette.Apply(host.Resources, ResolvedTheme.Dark);
+                foreach (var label in new[] { "取消", "保存当前计划", "移除" })
+                {
+                    group.Children.Add(new Button
+                    {
+                        Content = label,
+                        Tag = host.Resources["SaveIconGeometry"],
+                        Style = (Style)host.Resources[label == "取消" ? "SecondaryActionButtonStyle" : "PrimaryActionButtonStyle"],
+                        IsEnabled = label != "移除"
+                    });
+                }
+                group.Children.Add(new Button { Visibility = Visibility.Collapsed, Width = 800 });
+                host.Measure(new Size(width, 500));
+                host.Arrange(new Rect(0, 0, width, 500));
+                host.UpdateLayout();
+                var first = (Button)group.Children[0];
+                Assert.InRange(first.ActualWidth, 124, width);
+                for (var index = 0; index < 3; index++)
+                {
+                    var button = (Button)group.Children[index];
+                    Assert.Equal(first.ActualWidth, button.ActualWidth, 1);
+                    Assert.Equal(40, button.ActualHeight, 1);
+                    Assert.Equal(15, button.FontSize);
+                    var icon = Assert.Single(FormControlThemeTests.Children<Path>(button));
+                    Assert.Equal(18, icon.ActualWidth);
+                    Assert.Equal(1.8, icon.StrokeThickness);
+                    Assert.Same(button.Foreground, icon.Stroke);
+                    var position = button.TranslatePoint(new Point(), first);
+                    Assert.Equal(stacked ? 48 * index : 0, position.Y, 1);
+                    Assert.Equal(stacked ? 0 : (first.ActualWidth + 8) * index, position.X, 1);
                 }
                 return Task.CompletedTask;
             });

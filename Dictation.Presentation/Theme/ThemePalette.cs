@@ -23,12 +23,12 @@ namespace Dictation.Presentation.Theme
                 ResolvedTheme.Light => new ThemeColors(
                     Background: MediaColor.FromRgb(246, 248, 252),
                     Foreground: MediaColor.FromRgb(31, 41, 55),
-                    SecondaryForeground: MediaColor.FromRgb(100, 116, 139),
+                    SecondaryForeground: MediaColor.FromRgb(84, 100, 124),
                     Card: Colors.White,
-                    Border: MediaColor.FromRgb(226, 232, 240),
-                    Accent: MediaColor.FromRgb(232, 78, 117),
+                    Border: MediaColor.FromRgb(220, 227, 238),
+                    Accent: MediaColor.FromRgb(185, 38, 83),
                     AccentSoft: MediaColor.FromRgb(255, 232, 239),
-                    Error: MediaColor.FromRgb(190, 45, 70)),
+                    Error: MediaColor.FromRgb(174, 38, 60)),
                 ResolvedTheme.Dark => new ThemeColors(
                     Background: MediaColor.FromRgb(22, 31, 48),
                     Foreground: MediaColor.FromRgb(248, 250, 252),
@@ -37,7 +37,7 @@ namespace Dictation.Presentation.Theme
                     Border: MediaColor.FromRgb(58, 75, 104),
                     Accent: MediaColor.FromRgb(255, 112, 148),
                     AccentSoft: MediaColor.FromRgb(93, 45, 69),
-                    Error: MediaColor.FromRgb(255, 149, 164)),
+                    Error: MediaColor.FromRgb(255, 157, 170)),
                 _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "解析后的主题值无效。")
             };
 
@@ -52,9 +52,10 @@ namespace Dictation.Presentation.Theme
             resources["ErrorBrush"] = CreateBrush(palette.Error);
             var isDark = theme == ResolvedTheme.Dark;
             resources["ControlBorderBrush"] = CreateBrush(isDark ? MediaColor.FromRgb(130, 148, 176) : MediaColor.FromRgb(116, 132, 155));
-            resources["ControlHoverBrush"] = CreateBrush(isDark ? MediaColor.FromRgb(111, 53, 80) : MediaColor.FromRgb(250, 216, 229));
+            resources["NeutralBrush"] = CreateBrush(isDark ? MediaColor.FromRgb(47, 64, 92) : MediaColor.FromRgb(239, 243, 249));
+            resources["ControlHoverBrush"] = resources["NeutralBrush"];
             resources["ControlPressedBrush"] = CreateBrush(isDark ? MediaColor.FromRgb(130, 61, 93) : MediaColor.FromRgb(243, 193, 213));
-            resources["PrimaryActionBrush"] = CreateBrush(isDark ? palette.Accent : MediaColor.FromRgb(185, 38, 83));
+            resources["PrimaryActionBrush"] = resources["AccentBrush"];
             resources["PrimaryActionHoverBrush"] = CreateBrush(isDark ? MediaColor.FromRgb(255, 140, 168) : MediaColor.FromRgb(166, 27, 69));
             resources["PrimaryActionPressedBrush"] = CreateBrush(isDark ? MediaColor.FromRgb(241, 94, 134) : MediaColor.FromRgb(144, 18, 56));
         }
