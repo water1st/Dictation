@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using System.Windows;
 using System.Diagnostics;
 using System.ComponentModel;
@@ -20,6 +22,7 @@ namespace Dictation.Presentation
             new(TimeSpan.FromMilliseconds(200));
         private readonly ShellViewModel shellViewModel;
         private bool isTransitioning;
+        private Size requestedSize;
         private readonly IUpdateStartupNotifier startupNotifier;
 
         /// <summary>
@@ -38,7 +41,43 @@ namespace Dictation.Presentation
             DataContext = this.shellViewModel;
             this.shellViewModel.TransitionRequested += OnTransitionRequested;
             Loaded += OnLoaded;
+            SourceInitialized += (_, _) =>
+            {
+                requestedSize = new Size(Math.Min(Width, 1024), Math.Min(Height, 720));
+                var source = (HwndSource)PresentationSource.FromVisual(this);
+                source.AddHook(OnDisplayMessage);
+                FitWorkArea();
+            };
+            LocationChanged += (_, _) => FitWorkArea();
+            StateChanged += (_, _) => FitWorkArea();
+            DpiChanged += (_, _) => Dispatcher.InvokeAsync(FitWorkArea);
             Update.ShutdownRequested += OnUpdateShutdownRequested;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+
+        [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+        private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+        private IntPtr OnDisplayMessage(IntPtr handle, int message, IntPtr parameter, IntPtr data, ref bool handled)
+        {
+            // 显示模式或工作区（含任务栏）变化后，等待系统完成窗口定位。
+            if (message is 0x007E or 0x001A) Dispatcher.InvokeAsync(FitWorkArea);
+            return IntPtr.Zero;
+        }
+
+        /// <summary>按当前屏幕的可用像素逐轴限制窗口，跨屏后允许重新扩大。</summary>
+        private void FitWorkArea()
+        {
+            if (requestedSize.Width == 0 || WindowState != WindowState.Normal ||
+                PresentationSource.FromVisual(this) is not HwndSource source) return;
+            var monitor = MonitorFromWindow(source.Handle, 2);
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfo(monitor, ref info)) return;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            Width = Math.Min(requestedSize.Width, (info.WorkRight - info.WorkLeft) / dpi.DpiScaleX);
+            Height = Math.Min(requestedSize.Height, (info.WorkBottom - info.WorkTop) / dpi.DpiScaleY);
         }
 
         public ShellViewModel ViewModel => shellViewModel;
@@ -50,7 +89,7 @@ namespace Dictation.Presentation
         private void OnFrameContentSizeChanged(object sender, SizeChangedEventArgs e)
         {
             var content = (FrameworkElement)sender;
-            content.Clip = new RectangleGeometry(new Rect(e.NewSize), 11, 11);
+            content.Clip = new RectangleGeometry(new Rect(e.NewSize), 12, 12);
         }
 
         /// <summary>为本次错误创建独立参数列表，不通过命令行拼接路径。</summary>

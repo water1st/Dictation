@@ -24,7 +24,7 @@
                 <Rectangle Width="9" Fill="White" /><Rectangle Height="9" Fill="White" />
                 <Rectangle Width="4.5" Fill="#C8102E" /><Rectangle Height="4.5" Fill="#C8102E" />
             </Grid>
-            <Ellipse Stroke="#8A99AD" StrokeThickness="0.7" />
+            <Ellipse Stroke="#8A99AD" StrokeThickness="0.35" />
         </Grid>
     </Viewbox>
 </UserControl>

@@ -31,19 +31,23 @@ namespace Dictation.Tests.Presentation
             host.Arrange(new Rect(0, 0, width, 556));
             host.UpdateLayout();
             var review = (Button)page.FindName("StartReviewButton");
-            var grid = Assert.IsType<Grid>(review.Parent);
-            var cards = grid.Children.OfType<Button>().Where(item => item.Visibility == Visibility.Visible).ToArray();
-            Assert.Equal(isJapanese ? 7 : 6, cards.Length);
-            Assert.All(cards, card =>
+            var buttons = FormControlThemeTests.Children<Button>(page).Where(item => item.Visibility == Visibility.Visible).ToArray();
+            Assert.Equal(isJapanese ? 11 : 10, buttons.Length);
+            Assert.Equal(Assert.IsType<Button>(page.FindName("StartLearningButton")).ActualWidth, review.ActualWidth, 1);
+            foreach (var group in new[] { "VocabularyTools", "PracticeTools" })
             {
-                Assert.True(card.ActualWidth > 0);
-                Assert.True(card.ActualHeight > 0);
-                Assert.InRange(Math.Abs(card.ActualWidth - review.ActualWidth), 0, 0.5);
-                Assert.InRange(Math.Abs(card.ActualHeight - review.ActualHeight), 0, 0.5);
-                var content = Assert.IsType<StackPanel>(card.Content);
-                var bottom = content.TranslatePoint(new Point(0, content.ActualHeight), card).Y;
-                Assert.True(bottom <= card.ActualHeight - card.Padding.Bottom + 0.5);
-            });
+                var row = Assert.IsType<System.Windows.Controls.Primitives.UniformGrid>(page.FindName(group));
+                var tools = row.Children.OfType<Button>().Where(item => item.Visibility == Visibility.Visible).ToArray();
+                Assert.Equal(group == "PracticeTools" && !isJapanese ? 2 : 3, tools.Length);
+                Assert.All(tools, tool =>
+                {
+                    Assert.True(tool.ActualHeight >= 76);
+                    Assert.InRange(Math.Abs(row.ActualWidth / row.Columns - tool.ActualWidth), 0, 1);
+                    Assert.Equal(tools[0].ActualHeight, tool.ActualHeight, 1);
+                    var content = Assert.IsAssignableFrom<FrameworkElement>(tool.Content);
+                    Assert.True(content.TranslatePoint(new Point(0, content.ActualHeight), tool).Y <= tool.ActualHeight - tool.Padding.Bottom + 1);
+                });
+            }
             return Task.CompletedTask;
         });
 

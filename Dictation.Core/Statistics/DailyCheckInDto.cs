@@ -6,9 +6,9 @@ namespace Dictation.Core.Statistics
     /// <param name="Language">学习语言。</param>
     /// <param name="LocalDate">用户本地日期。</param>
     /// <param name="LearningCompleted">已完成学习组数。</param>
-    /// <param name="LearningTarget">有效学习目标。</param>
+    /// <param name="LearningTarget">有效学习目标，无快照时为只读预览。</param>
     /// <param name="ReviewCompleted">已完成复习组数。</param>
-    /// <param name="ReviewTarget">有效复习目标。</param>
+    /// <param name="ReviewTarget">有效复习目标，无快照时为只读预览。</param>
     /// <param name="KanaCompleted">已完成五十音项目数。</param>
     /// <param name="KanaTarget">有效五十音目标。</param>
     /// <param name="HasSnapshot">是否存在首次练习时记录的目标。</param>

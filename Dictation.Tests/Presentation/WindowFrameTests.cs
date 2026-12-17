@@ -42,8 +42,8 @@ namespace Dictation.Tests.Presentation
                     var presenter = (ContentControl)window.FindName("CurrentPagePresenter");
                     presenter.Content = new Border { Background = Brushes.Magenta, Margin = new Thickness(-40) };
                     var content = (FrameworkElement)window.Content;
-                    content.Measure(new Size(860, 620));
-                    content.Arrange(new Rect(0, 0, 860, 620));
+                    content.Measure(new Size(1024, 720));
+                    content.Arrange(new Rect(0, 0, 1024, 720));
                     content.UpdateLayout();
                     var bitmap = Render(content, scale);
                     Export(bitmap, $"overflow-{theme}-{scale}");
@@ -88,9 +88,10 @@ namespace Dictation.Tests.Presentation
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                     Assert.Equal(WindowState.Normal, window.WindowState);
                     AssertRoundedRegion(window);
-                    Assert.Equal(860, window.Width);
-                    Assert.Equal(620, window.Height);
+                    Assert.Equal(Math.Min(1024, SystemParameters.WorkArea.Width), window.Width, 0);
+                    Assert.Equal(Math.Min(720, SystemParameters.WorkArea.Height), window.Height, 0);
                     Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
+                    Assert.Equal(13, ((Border)window.Content).CornerRadius.TopLeft);
                     Assert.False(window.AllowsTransparency);
                 }
                 finally
@@ -167,24 +168,24 @@ namespace Dictation.Tests.Presentation
                         ThemePalette.Apply(window.Resources, manager.CurrentTheme);
                         var completion = overlay.ShowMessageAsync("窗口边界验收", "日语 / English 页面与弹层必须位于外框内部。");
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.DataBind);
-                        content.Measure(new Size(860, 620));
-                        content.Arrange(new Rect(0, 0, 860, 620));
                         content.UpdateLayout();
                         var layer = (Grid)window.FindName("OverlayLayer");
                         Assert.Equal(Visibility.Visible, layer.Visibility);
                         var bounds = layer.TransformToAncestor(content).TransformBounds(new Rect(layer.RenderSize));
-                        Assert.True(bounds.Left >= 1 && bounds.Right <= 859);
-                        Assert.True(bounds.Top >= 65 && bounds.Bottom <= 619);
+                        Assert.True(bounds.Left >= 1 && bounds.Right <= content.ActualWidth - 1);
+                        Assert.True(bounds.Top >= 61 && bounds.Bottom <= content.ActualHeight - 1);
                         var bitmap = Render(content, 1);
+                        var right = bitmap.PixelWidth - 1;
+                        var bottom = bitmap.PixelHeight - 1;
                         var expected = manager.CurrentTheme == ResolvedTheme.Light
                             ? Color.FromRgb(220, 227, 238) : Color.FromRgb(58, 75, 104);
-                        AssertEdge(bitmap, 430, 0, expected);
-                        AssertEdge(bitmap, 0, 310, expected);
-                        AssertEdge(bitmap, 859, 310, expected);
-                        AssertEdge(bitmap, 430, 619, expected);
+                        AssertEdge(bitmap, right / 2, 0, expected);
+                        AssertEdge(bitmap, 0, bottom / 2, expected);
+                        AssertEdge(bitmap, right, bottom / 2, expected);
+                        AssertEdge(bitmap, right / 2, bottom, expected);
                         AssertPerimeter(bitmap, expected);
-                        Assert.Equal(0, Pixel(bitmap, 0, 619).A);
-                        Assert.Equal(0, Pixel(bitmap, 859, 619).A);
+                        Assert.Equal(0, Pixel(bitmap, 0, bottom).A);
+                        Assert.Equal(0, Pixel(bitmap, right, bottom).A);
                         Export(bitmap, $"{language}-{mode}-system{systemTheme}");
                         overlay.Dismiss();
                         await completion;
@@ -249,7 +250,7 @@ namespace Dictation.Tests.Presentation
             var width = bitmap.PixelWidth;
             var height = bitmap.PixelHeight;
             // 圆弧切点附近存在正常抗锯齿覆盖，由下面的连续路径检查负责。
-            var cornerExtent = (int)(12 * scale) + 2;
+            var cornerExtent = (int)(13 * scale) + 2;
             for (var x = cornerExtent; x < width - cornerExtent; x++)
             {
                 AssertEdge(bitmap, x, 0, expected);
@@ -374,7 +375,7 @@ namespace Dictation.Tests.Presentation
 
         private static RenderTargetBitmap Render(FrameworkElement content, double scale)
         {
-            var bitmap = new RenderTargetBitmap((int)(860 * scale), (int)(620 * scale),
+            var bitmap = new RenderTargetBitmap((int)Math.Round(content.ActualWidth * scale), (int)Math.Round(content.ActualHeight * scale),
                 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bitmap.Render(content);
             return bitmap;

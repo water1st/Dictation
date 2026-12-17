@@ -20,6 +20,8 @@ namespace Dictation.Presentation.ViewModels
         private readonly ILearningProgressReader learningProgressReader;
         private readonly ILearningPlanReader learningPlanReader;
         private readonly ILearningSessionReader learningSessionReader;
+        private readonly IReviewSessionReader? reviewSessionReader;
+        private long sessionRefreshVersion;
         private readonly IReviewProgressReader reviewProgressReader;
         private readonly IKanaProgressReader kanaProgressReader;
         private readonly IDailyCheckInReader checkInReader;
@@ -27,6 +29,8 @@ namespace Dictation.Presentation.ViewModels
         private string? checkInErrorMessage;
         private bool showCheckInCelebration;
         private long checkInRefreshVersion;
+        private LearningDailyProgressDto? learningToday;
+        private ReviewDailyProgressDto? reviewToday;
         private int currentReviewPlanTarget = 20;
         private readonly Dictionary<(LearningLanguage Language, DateOnly Date), bool> observedCheckIns = new();
         private readonly HashSet<(LearningLanguage Language, DateOnly Date)> celebratedCheckIns = new();
@@ -54,6 +58,7 @@ namespace Dictation.Presentation.ViewModels
         /// <param name="reviewProgressReader">只读查询当前语言每日复习进度的能力。</param>
         /// <param name="kanaProgressReader">只读查询日语独立五十音进度。</param>
         /// <param name="checkInReader">读取业务层判定的实际任务与打卡状态。</param>
+        /// <param name="reviewSessionReader">读取复习轮次，兼容只提供进度的宿主。</param>
         public HomeViewModel(
             SettingsService settingsService,
             IHomeNavigation homeNavigation,
@@ -62,8 +67,10 @@ namespace Dictation.Presentation.ViewModels
             ILearningSessionReader learningSessionReader,
             IReviewProgressReader reviewProgressReader,
             IKanaProgressReader kanaProgressReader,
-            IDailyCheckInReader checkInReader)
+            IDailyCheckInReader checkInReader,
+            IReviewSessionReader? reviewSessionReader = null)
         {
+            this.reviewSessionReader = reviewSessionReader;
             this.settingsService = settingsService
                 ?? throw new ArgumentNullException(nameof(settingsService));
             this.homeNavigation = homeNavigation
@@ -150,6 +157,9 @@ namespace Dictation.Presentation.ViewModels
             }
         }
 
+        public string LearningAction { get; private set; } = "开始学习";
+        public string ReviewAction { get; private set; } = "开始复习";
+
         public string CurrentLanguageLabel => selectedLanguage == LearningLanguage.Japanese
             ? "日语模式"
             : "英语模式";
@@ -218,11 +228,41 @@ namespace Dictation.Presentation.ViewModels
         /// <summary>通知统一打卡视图绑定刷新，避免遗漏状态和错误提示。</summary>
         private void NotifyCheckInChanged()
         {
+            NotifyTaskProgress();
             OnPropertyChanged(nameof(IsTodayCheckedIn));
             OnPropertyChanged(nameof(ShowCheckInCelebration));
             OnPropertyChanged(nameof(CheckInStatusLabel));
             OnPropertyChanged(nameof(ActualTasksLabel));
             OnPropertyChanged(nameof(CheckInErrorMessage));
+        }
+
+        public double LearningFraction => Fraction(learningToday?.CompletedGroupCount, LearningTarget);
+        public double ReviewFraction => Fraction(reviewToday?.CompletedGroupCount, ReviewTarget);
+        public string LearningStatus => DescribeTask(learningToday?.CompletedGroupCount, LearningTarget, learningToday?.DailyTarget, "今日已学");
+        public string ReviewStatus => DescribeTask(reviewToday?.CompletedGroupCount, ReviewTarget, reviewToday?.DailyTarget, "今日已复习");
+
+        private bool HasTargets => todayCheckIn?.Language == selectedLanguage;
+        private long LearningTarget => HasTargets ? todayCheckIn!.LearningTarget : learningToday?.DailyTarget ?? 0;
+        private long ReviewTarget => HasTargets ? todayCheckIn!.ReviewTarget : reviewToday?.DailyTarget ?? 0;
+
+        private static double Fraction(long? completed, long target) =>
+            target > 0 ? Math.Clamp((double)(completed ?? 0) / target, 0, 1) : 0;
+
+        private static string DescribeTask(long? completed, long target, int? plan, string caption)
+        {
+            if (completed is null) return "进度暂不可用";
+            if (target == 0) return plan == 0 ? "未设目标" : "今日无可用项";
+            if (completed >= target) return "今日已完成";
+            if (target != plan) return $"今日目标 {target} 组";
+            return caption;
+        }
+
+        private void NotifyTaskProgress()
+        {
+            OnPropertyChanged(nameof(LearningFraction));
+            OnPropertyChanged(nameof(ReviewFraction));
+            OnPropertyChanged(nameof(LearningStatus));
+            OnPropertyChanged(nameof(ReviewStatus));
         }
 
         public string LearningProgressLabel
@@ -280,6 +320,8 @@ namespace Dictation.Presentation.ViewModels
                 {
                     throw new InvalidDataException("每日复习进度的语言与首页不一致。");
                 }
+                reviewToday = progress;
+                NotifyTaskProgress();
                 ReviewProgressLabel = $"复习 {progress.CompletedGroupCount}/{progress.DailyTarget}";
                 currentReviewPlanTarget = progress.DailyTarget;
                 OnPropertyChanged(nameof(ActualTasksLabel));
@@ -293,6 +335,8 @@ namespace Dictation.Presentation.ViewModels
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!IsCurrentReviewRefresh(language, version)) return;
+                reviewToday = null;
+                NotifyTaskProgress();
                 ReviewProgressLabel = "复习进度暂不可用";
                 ReviewProgressErrorMessage = $"读取复习进度失败：{exception.Message}";
             }
@@ -312,6 +356,36 @@ namespace Dictation.Presentation.ViewModels
             await RefreshReviewProgressAsync(cancellationToken);
             await RefreshKanaProgressAsync(cancellationToken);
             await RefreshCheckInAsync(cancellationToken);
+            await RefreshSessionActionsAsync(cancellationToken);
+        }
+
+        /// <summary>只读检查活动轮次，读取失败不把未知状态误报为新轮次。</summary>
+        private async Task RefreshSessionActionsAsync(CancellationToken cancellationToken)
+        {
+            var language = selectedLanguage;
+            var version = ++sessionRefreshVersion;
+            var learning = await ReadActionAsync("学习", async () =>
+                await learningSessionReader.GetActiveAsync(language, cancellationToken) is not null);
+            var review = await ReadActionAsync("复习", async () =>
+                reviewSessionReader is not null && await reviewSessionReader.GetActiveAsync(language, cancellationToken) is not null);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (language != selectedLanguage || version != sessionRefreshVersion) return;
+            LearningAction = learning;
+            ReviewAction = review;
+            OnPropertyChanged(nameof(LearningAction));
+            OnPropertyChanged(nameof(ReviewAction));
+        }
+
+        private static async Task<string> ReadActionAsync(string activity, Func<Task<bool>> hasSession)
+        {
+            try
+            {
+                return (await hasSession() ? "继续" : "开始") + activity;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                return activity + "轮次读取失败";
+            }
         }
 
         public bool IsLightThemeSelected => selectedThemeMode == ThemeMode.Light;
@@ -400,6 +474,8 @@ namespace Dictation.Presentation.ViewModels
                     throw new InvalidDataException("每日学习进度的语言与首页不一致。");
                 }
 
+                learningToday = progress;
+                NotifyTaskProgress();
                 LearningProgressLabel = $"学习 {progress.CompletedGroupCount}/{progress.DailyTarget}";
                 if (ErrorMessage?.StartsWith("读取学习进度失败", StringComparison.Ordinal) == true)
                 {
@@ -414,6 +490,8 @@ namespace Dictation.Presentation.ViewModels
             {
                 if (selectedLanguage == language)
                 {
+                    learningToday = null;
+                    NotifyTaskProgress();
                     LearningProgressLabel = "学习进度暂不可用";
                     ErrorMessage = $"读取学习进度失败：{exception.Message}";
                 }

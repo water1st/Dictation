@@ -61,7 +61,8 @@ namespace Dictation.Presentation.Navigation
             && !navigationOperationPending
             && !IsApprovalPageBusy;
 
-        private bool IsApprovalPageBusy => currentEntry?.ViewModel is PendingPlanChangesViewModel { IsBusy: true };
+        private bool IsApprovalPageBusy => currentEntry?.ViewModel is PendingPlanChangesViewModel { IsBusy: true }
+            or SettingsViewModel { Approvals.IsBusy: true };
 
         public NavigationDirection LastDirection { get; private set; } = NavigationDirection.Forward;
 
@@ -118,6 +119,7 @@ namespace Dictation.Presentation.Navigation
             try
             {
                 var settings = scope.ServiceProvider.GetRequiredService<SettingsViewModel>();
+                settings.Approvals.PropertyChanged += OnApprovalPageChanged;
                 if (currentEntry?.Language is { } language)
                 {
                     await settings.SelectTargetLanguageAsync(language);
@@ -414,7 +416,8 @@ namespace Dictation.Presentation.Navigation
 
         private void OnApprovalPageChanged(object? sender, PropertyChangedEventArgs args)
         {
-            if (args.PropertyName == nameof(PendingPlanChangesViewModel.IsBusy) && ReferenceEquals(sender, CurrentPage))
+            if (args.PropertyName == nameof(PendingPlanChangesViewModel.IsBusy) &&
+                (ReferenceEquals(sender, CurrentPage) || ReferenceEquals(sender, (CurrentPage as SettingsViewModel)?.Approvals)))
             {
                 OnPropertyChanged(nameof(CanGoBack));
             }

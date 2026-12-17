@@ -63,7 +63,7 @@ namespace Dictation.Tests.Presentation
                     foreach (var button in LogicalChildren(page).OfType<Button>())
                     {
                         var color = Assert.IsType<SolidColorBrush>(button.Background).Color;
-                        if (page is SettingsPage && button.Content is "外观与主题" or "词表导入" or "学习与复习" or "MCP")
+                        if (page is SettingsPage && button.Content is "外观与主题" or "语言管理" or "计划审批" or "MCP 服务")
                         {
                             Assert.Equal(Colors.Transparent, color);
                             Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(button.BorderBrush).Color);
@@ -106,7 +106,7 @@ namespace Dictation.Tests.Presentation
                 var host = FormControlThemeTests.CreateHost(page);
                 host.Width = 860;
                 VisualTreeHelper.SetRootDpi(host, new DpiScale(scale, scale));
-                string[] labels = ["外观与主题", "词表导入", "学习与复习", "MCP"];
+                string[] labels = ["外观与主题", "语言管理", "计划审批", "MCP 服务"];
                 var buttons = labels.Select(label => LogicalChildren(page).OfType<Button>()
                     .Single(button => Equals(button.Content, label))).ToArray();
                 foreach (var theme in new[] { ResolvedTheme.Light, ResolvedTheme.Dark })
@@ -133,7 +133,7 @@ namespace Dictation.Tests.Presentation
                             Assert.Equal(HorizontalAlignment.Left, button.HorizontalContentAlignment);
                             if (index == (int)section)
                             {
-                                Assert.Same(page.Background, button.Background);
+                                Assert.Same(host.Resources["AccentSoftBrush"], button.Background);
                                 Assert.Same(host.Resources["PrimaryActionBrush"], button.BorderBrush);
                                 Assert.Equal(FontWeights.Bold, button.FontWeight);
                             }
@@ -163,7 +163,7 @@ namespace Dictation.Tests.Presentation
                     FormControlThemeTests.Layout(host);
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                     var buttons = LogicalChildren(page).OfType<Button>().Where(button => button.Content is string label
-                        && new[] { "外观与主题", "词表导入", "跟随系统", "深色", "日语", "英语" }.Contains(label)).ToArray();
+                        && new[] { "外观与主题", "语言管理", "跟随系统", "深色", "日语", "英语" }.Contains(label)).ToArray();
                     Assert.Equal(6, buttons.Length);
                     var colors = buttons.Select(button => ((SolidColorBrush)button.Background).Color).ToArray();
                     page.DataContext = new { SelectedSection = SettingsSection.Import, IsJapaneseTarget = false, IsEnglishTarget = true,

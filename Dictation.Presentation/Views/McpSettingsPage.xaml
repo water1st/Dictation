@@ -16,37 +16,27 @@
         </ResourceDictionary>
     </UserControl.Resources>
         <StackPanel MaxWidth="880">
-            <TextBlock Style="{DynamicResource PageTitleTextStyle}" Text="MCP 设置" />
-            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,8,0,24" TextWrapping="Wrap"
-                       Text="查询学习数据与导入词条，导入需在应用内确认" />
-            <Border x:Name="SettingsCard" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="22" Padding="24">
+            <TextBlock Style="{DynamicResource PanelTitleTextStyle}" Text="MCP 服务" Margin="0,0,0,20" />
+            <Border x:Name="SettingsCard" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="18" Padding="20" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
                 <StackPanel>
                     <CheckBox x:Name="McpEnabled" Content="开启本机 MCP 服务（默认关闭）" IsChecked="{Binding Enabled}" />
-                    <Grid Margin="0,20,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="120" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="16" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Style="{DynamicResource FormHeadingTextStyle}" Text="监听端口" />
-                            <TextBlock Style="{DynamicResource CaptionTextStyle}" Text="1024–65535" Margin="0,4,0,0" />
-                        </StackPanel>
-                        <TextBox x:Name="PortInput" Grid.Column="2" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left" SpellCheck.IsEnabled="False" />
-                        <StackPanel Grid.Row="2" VerticalAlignment="Center">
-                            <TextBlock Style="{DynamicResource FormHeadingTextStyle}" Text="本机地址" />
-                            <TextBlock Style="{DynamicResource CaptionTextStyle}" Text="可选中复制" Margin="0,4,0,0" />
-                        </StackPanel>
-                        <TextBox x:Name="EndpointOutput" Grid.Row="2" Grid.Column="2" IsReadOnly="True" Text="{Binding EndpointText, Mode=OneWay}" />
-                    </Grid>
-                    <TextBlock Style="{DynamicResource BodyTextStyle}" x:Name="RuntimeStatus" Margin="0,12,0,0" Text="{Binding RuntimeStatusLabel}" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Style="{DynamicResource FormHeadingTextStyle}" Text="监听端口（1024–65535）" Margin="0,10,0,4" />
+                    <TextBox x:Name="PortInput" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="监听端口" SpellCheck.IsEnabled="False" />
+                    <TextBlock Style="{DynamicResource FormHeadingTextStyle}" Text="本机地址" Margin="0,10,0,4" />
+                    <TextBox x:Name="EndpointOutput" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="本机地址"
+                             Text="{Binding EndpointText, Mode=OneWay}" />
+                    <TextBlock Style="{DynamicResource BodyTextStyle}" x:Name="RuntimeStatus" TextWrapping="Wrap" Margin="0,12,0,0" Text="{Binding RuntimeStatusLabel}" Foreground="{DynamicResource AccentBrush}" />
                     <controls:ActionGroup Margin="0,12,0,0" HorizontalAlignment="Left">
                         <Button Tag="{StaticResource SaveIconGeometry}" x:Name="SaveButton" Content="保存并应用" Command="{Binding SaveCommand}" />
                         <Button Tag="{StaticResource RefreshIconGeometry}" x:Name="RetryButton" Content="重试已保存设置" Command="{Binding RetryCommand}" />
                     </controls:ActionGroup>
                 </StackPanel>
             </Border>
-            <Border Margin="0,20,0,0" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="22" Padding="24">
+            <Border Margin="0,20,0,0" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="18" Padding="20" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
                 <StackPanel>
                     <TextBlock Style="{DynamicResource SectionTitleTextStyle}" Text="连接 Codex" />
-                    <TextBlock Style="{DynamicResource BodyTextStyle}" Margin="0,8,0,0" TextWrapping="Wrap" Text="仅点击按钮才会修改客户端配置；注册或注销后请重载客户端配置。修改端口不会自动覆盖旧注册。" />
+                    <TextBlock Style="{DynamicResource BodyTextStyle}" Margin="0,8,0,0" TextWrapping="Wrap" Text="注册或注销后请重载客户端配置。修改端口不会自动覆盖旧注册。" />
                     <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,8,0,0" Text="{Binding ConfigPath}" TextWrapping="Wrap" />
                     <TextBlock Style="{DynamicResource BodyTextStyle}" x:Name="RegistrationStatus" Margin="0,12,0,0" Text="{Binding RegistrationMessage}" TextWrapping="Wrap" />
                     <controls:ActionGroup Margin="0,12,0,0" HorizontalAlignment="Left">

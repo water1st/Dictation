@@ -13,7 +13,7 @@ namespace Dictation.Tests.Presentation
         [InlineData(typeof(HomePage), "今天想练什么？", 40)]
         [InlineData(typeof(KanaPlanPage), "假名小练习", 30)]
         [InlineData(typeof(KanaSessionPage), "五十音听写", 30)]
-        [InlineData(typeof(McpSettingsPage), "MCP 设置", 30)]
+        [InlineData(typeof(McpSettingsPage), "MCP 服务", 20)]
         [InlineData(typeof(SettingsPage), "外观与主题", 20)]
         [InlineData(typeof(TextImportPage), "", 30)]
         [InlineData(typeof(LearningPlanPage), "", 30)]
@@ -25,7 +25,7 @@ namespace Dictation.Tests.Presentation
         [InlineData(typeof(WrongAnswerListPage), "", 30)]
         [InlineData(typeof(PracticeSessionPage), "", 30)]
         [InlineData(typeof(StatisticsPage), "", 30)]
-        [InlineData(typeof(LanguageWorkspacePage), "", 30)]
+        [InlineData(typeof(LanguageWorkspacePage), "今日任务", 30)]
         public Task Page_TextRoles_PreserveOriginalHeadingHierarchy(Type pageType, string title, double titleSize) => ReviewPlanPageTests.RunStaAsync(() =>
         {
             var page = (UserControl)Activator.CreateInstance(pageType)!;
@@ -45,8 +45,8 @@ namespace Dictation.Tests.Presentation
                 if (button.Content is string label)
                 {
                     var isLargeSettingsAction = pageType == typeof(SettingsPage)
-                        && label is "批量导入词表" or "导入收件箱" or "学习计划" or "复习计划";
-                    var expectedSize = isLargeSettingsAction ? 28d : label is "外观与主题" or "词表导入" or "学习与复习" or "MCP" ? 16d : 15d;
+                        && label is "批量导入" or "导入收件箱" or "学习计划" or "复习计划";
+                    var expectedSize = isLargeSettingsAction ? 18d : label is "外观与主题" or "语言管理" or "计划审批" or "MCP 服务" ? 16d : 15d;
                     Assert.Equal(expectedSize, button.FontSize);
                     if (isLargeSettingsAction)
                     {
@@ -232,7 +232,7 @@ namespace Dictation.Tests.Presentation
             FormControlThemeTests.Layout(host);
             host.Resources["BodyFontSize"] = 16d;
             FormControlThemeTests.Layout(host);
-            var description = Assert.Single(FormControlThemeTests.Children<TextBlock>(page), text => text.Text == "继续学习开启新轮");
+            var description = Assert.Single(FormControlThemeTests.Children<TextBlock>(page), text => text.Text == "今日已学");
             var progress = (TextBlock)page.FindName("LearningProgressText");
             Assert.Equal(16d, description.FontSize);
             Assert.Equal(16d, progress.FontSize);

@@ -65,6 +65,8 @@ namespace Dictation.Tests.Presentation
                 TestContext.Current.CancellationToken);
             navigation.InitializeWorkspace(home);
 
+            Assert.Equal("开始学习", home.LearningAction);
+            Assert.Null(await provider.GetRequiredService<ILearningSessionReader>().GetActiveAsync(home.SelectedLanguage, TestContext.Current.CancellationToken));
             await home.OpenLearningAsync(TestContext.Current.CancellationToken);
 
             var first = Assert.IsType<PracticeSessionViewModel>(navigation.CurrentPage);
@@ -76,6 +78,7 @@ namespace Dictation.Tests.Presentation
             Assert.Same(home, navigation.CurrentPage);
             navigation.CompleteTransition();
 
+            Assert.Equal("继续学习", home.LearningAction);
             await home.OpenLearningAsync(TestContext.Current.CancellationToken);
 
             var resumed = Assert.IsType<PracticeSessionViewModel>(navigation.CurrentPage);

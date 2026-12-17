@@ -20,7 +20,7 @@ namespace Dictation.Presentation.Views
         protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
             base.OnRenderSizeChanged(sizeInfo);
-            var stacked = sizeInfo.NewSize.Width < 740;
+            var stacked = sizeInfo.NewSize.Width < 760;
             Entries.Columns = stacked ? 1 : 2;
             if (stacked || sizeInfo.NewSize.Height < 460)
             {

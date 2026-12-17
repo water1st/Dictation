@@ -14,9 +14,9 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{DynamicResource PageContentMargin}">
-            <TextBlock Style="{DynamicResource PageTitleTextStyle}" Text="待审批请求" />
+    <ScrollViewer x:Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Body" Margin="{DynamicResource PageContentMargin}">
+            <TextBlock Style="{DynamicResource PanelTitleTextStyle}" Text="计划审批" />
             <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" TextWrapping="Wrap" Margin="0,6,0,12"
                        Text="MCP 提交的计划设置在确认应用后生效。暂存的词组在导入收件箱确认去向后入库。" />
             <controls:ActionGroup HorizontalAlignment="Left" Margin="0,0,0,12">
@@ -82,14 +82,14 @@
             </ListBox>
 
             <Border Padding="{DynamicResource ContentCardPadding}" BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="10"
+                    BorderThickness="1" CornerRadius="18" Background="{DynamicResource CardBackgroundBrush}"
                     Visibility="{Binding HasSelection, Converter={StaticResource ShowWhenTrue}}">
                 <StackPanel>
-                    <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Text="变更详情" />
+                    <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Text="变更详情 · 应用或拒绝前请再次确认" TextWrapping="Wrap" />
                     <TextBlock Style="{DynamicResource StrongBodyTextStyle}" Margin="0,8" TextWrapping="Wrap"
                                Text="当前设置与提交时不同。请通过 MCP 根据当前计划重新生成请求。"
                                Visibility="{Binding HasConflict, Converter={StaticResource ShowWhenTrue}}" />
-                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="候选设置与提交时的计划一致。"
+                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" TextWrapping="Wrap" Text="候选设置与提交时的计划一致。"
                                Visibility="{Binding HasNoChanges, Converter={StaticResource ShowWhenTrue}}" />
                     <ItemsControl ItemsSource="{Binding SelectedRequest.Preview.Changes}">
                         <ItemsControl.ItemTemplate>

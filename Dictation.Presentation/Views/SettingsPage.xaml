@@ -12,24 +12,122 @@
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
             <ResourceDictionary Source="/Dictation;component/Theme/NavigationCards.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}" />
+        <Style x:Key="PreviewButton" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+            <Setter Property="Margin" Value="6" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" Padding="12" CornerRadius="14"
+                                Background="{TemplateBinding Background}">
+                            <StackPanel>
+                                <Border Height="92" CornerRadius="8" Background="#F6F8FC" x:Name="Sample" Padding="10">
+                                    <UniformGrid Columns="2">
+                                        <Border x:Name="LeftCard" Background="White" Margin="3" CornerRadius="5" Padding="7">
+                                            <StackPanel>
+                                                <Border Height="6" Background="#54647C" CornerRadius="3" />
+                                                <Border Height="6" Background="#B92653" CornerRadius="3" Margin="0,6,14,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="RightCard" Background="White" Margin="3" CornerRadius="5" Padding="7">
+                                            <StackPanel>
+                                                <Border Height="6" Background="#54647C" CornerRadius="3" />
+                                                <Border Height="6" Background="#B92653" CornerRadius="3" Margin="0,6,14,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                    <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.6" Stroke="{TemplateBinding Foreground}"
+                                          Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,0,8,0" />
+                                    <ContentPresenter />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /></Trigger>
+                            <Trigger Property="Content" Value="深色">
+                                <Setter TargetName="Sample" Property="Background" Value="#161F30" />
+                                <Setter TargetName="LeftCard" Property="Background" Value="#233048" />
+                                <Setter TargetName="RightCard" Property="Background" Value="#233048" />
+                            </Trigger>
+                            <Trigger Property="Content" Value="跟随系统">
+                                <Setter TargetName="Sample" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0.25" EndPoint="1,0.75">
+                                            <GradientStop Offset="0.5" Color="#F6F8FC" />
+                                            <GradientStop Offset="0.5" Color="#161F30" />
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="RightCard" Property="Background" Value="#233048" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource GroupedToolButtonStyle}">
+            <Setter Property="MinHeight" Value="86" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="›" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding}" Style="{DynamicResource ListTitleTextStyle}" TextWrapping="Wrap" />
+                                <TextBlock TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontSize" Value="13" />
+                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding}" Value="学习计划"><Setter Property="Text" Value="每日新词与词形" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="复习计划"><Setter Property="Text" Value="复习目标与范围" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="批量导入"><Setter Property="Text" Value="粘贴或选择 TXT" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="导入收件箱"><Setter Property="Text" Value="确认词组去向" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="SettingsNavigationButtonStyle" TargetType="Button" BasedOn="{StaticResource MenuActionButtonStyle}">
+            <Setter Property="Padding" Value="10,5" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Margin" Value="0,2" />
         </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Margin="{DynamicResource PageContentMargin}">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="168" /><ColumnDefinition Width="24" /><ColumnDefinition /></Grid.ColumnDefinitions>
-        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="18" Padding="8,10">
-            <StackPanel>
+    <Grid Margin="15,20,16,20">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="MenuWidth" Width="176" /><ColumnDefinition x:Name="Gap" Width="24" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Border x:Name="Sidebar" Grid.RowSpan="2" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="18"
+                Padding="8,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <UniformGrid x:Name="Menu" Columns="1" VerticalAlignment="Top">
+                <UniformGrid.Style>
+                    <Style TargetType="UniformGrid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Approvals.IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </UniformGrid.Style>
                 <Button Tag="{StaticResource ThemeIconGeometry}" Command="{Binding SelectAppearanceCommand}" Content="外观与主题">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Appearance}">
-                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
                                     <Setter Property="FontWeight" Value="Bold" />
                                 </DataTrigger>
@@ -37,12 +135,12 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Tag="{StaticResource InboxIconGeometry}" Command="{Binding SelectImportCommand}" Content="词表导入">
+                <Button Tag="{StaticResource LanguageIconGeometry}" Command="{Binding SelectImportCommand}" Content="语言管理">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Import}">
-                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
                                     <Setter Property="FontWeight" Value="Bold" />
                                 </DataTrigger>
@@ -50,12 +148,12 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Tag="{StaticResource BookIconGeometry}" Command="{Binding SelectLearningReviewCommand}" Content="学习与复习">
+                <Button Tag="{StaticResource CheckIconGeometry}" Command="{Binding SelectLearningReviewCommand}" Content="计划审批">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.LearningReview}">
-                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
                                     <Setter Property="FontWeight" Value="Bold" />
                                 </DataTrigger>
@@ -63,12 +161,12 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Tag="{StaticResource RobotIconGeometry}" Command="{Binding SelectMcpCommand}" Content="MCP">
+                <Button Tag="{StaticResource RobotIconGeometry}" Command="{Binding SelectMcpCommand}" Content="MCP 服务">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SettingsNavigationButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Mcp}">
-                                    <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
                                     <Setter Property="FontWeight" Value="Bold" />
                                 </DataTrigger>
@@ -76,50 +174,154 @@
                         </Style>
                     </Button.Style>
                 </Button>
-            </StackPanel>
+                </UniformGrid>
         </Border>
-        <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="0,0,10,16">
+        <ScrollViewer x:Name="Details" controls:PageScrollHost.IsPageScrollViewer="True" Grid.RowSpan="2" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,8,8,16">
                 <StackPanel>
-<StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Appearance}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Appearance}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <TextBlock Style="{DynamicResource PanelTitleTextStyle}" Text="外观与主题" />
-                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="选择后立即保存，并应用到整个窗口。" TextWrapping="Wrap" Margin="0,10,0,24" />
-                    <controls:ActionGroup HorizontalAlignment="Left"><Button Tag="{StaticResource ThemeIconGeometry}" Content="跟随系统" Command="{Binding Home.SelectSystemThemeCommand}">
-<Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Home.IsSystemThemeSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
-<Button Tag="{StaticResource SunIconGeometry}" Content="浅色" Command="{Binding Home.SelectLightThemeCommand}">
-<Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Home.IsLightThemeSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
-<Button Tag="{StaticResource MoonIconGeometry}" Content="深色" Command="{Binding Home.SelectDarkThemeCommand}">
-<Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Home.IsDarkThemeSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button></controls:ActionGroup>
+                    <UniformGrid x:Name="Previews" Columns="3" Margin="-6,14,-6,0">
+                        <Button Content="跟随系统" Tag="{StaticResource ThemeIconGeometry}" Command="{Binding Home.SelectSystemThemeCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PreviewButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Home.IsSystemThemeSelected}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="浅色" Tag="{StaticResource SunIconGeometry}" Command="{Binding Home.SelectLightThemeCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PreviewButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Home.IsLightThemeSelected}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="深色" Tag="{StaticResource MoonIconGeometry}" Command="{Binding Home.SelectDarkThemeCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PreviewButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Home.IsDarkThemeSelected}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </UniformGrid>
                     <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding Home.ErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,22">
-                    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Import}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.LearningReview}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                        </Style.Triggers>
-                    </Style></StackPanel.Style>
-                    <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Text="目标语言" Margin="0,0,0,10" />
-                    <controls:ActionGroup HorizontalAlignment="Left"><Button Tag="{StaticResource LanguageIconGeometry}" Content="日语" Command="{Binding SelectJapaneseTargetCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding IsJapaneseTarget}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
-<Button Tag="{StaticResource LanguageIconGeometry}" Content="英语" Command="{Binding SelectEnglishTargetCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding IsEnglishTarget}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlPressedBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" /><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers></Style></Button.Style></Button></controls:ActionGroup>
-                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="下列操作使用所选目标语言。" TextWrapping="Wrap" Margin="0,10,0,0" />
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Import}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Style="{DynamicResource PanelTitleTextStyle}" Text="语言管理" />
+                    <DockPanel Margin="0,20,0,0">
+                        <controls:ActionGroup DockPanel.Dock="Right">
+                        <Button Content="日语" Tag="{StaticResource LanguageIconGeometry}" Command="{Binding SelectJapaneseTargetCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsJapaneseTarget}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="英语" Tag="{StaticResource LanguageIconGeometry}" Command="{Binding SelectEnglishTargetCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEnglishTarget}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        </controls:ActionGroup>
+                        <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Text="目标语言" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <TextBlock Style="{DynamicResource CaptionTextStyle}" Text="只影响从这里打开的计划和导入，当前学习语言保持不变。" TextWrapping="Wrap" Margin="0,16,0,0" />
+                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="计划" Margin="0,20,0,10" />
+                    <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="18" BorderThickness="1">
+                        <UniformGrid x:Name="Plans" Columns="2">
+                            <Button Content="学习计划" Tag="{StaticResource BookIconGeometry}" Command="{Binding OpenLearningPlanCommand}" Style="{StaticResource CardButtonStyle}" />
+                            <Button Content="复习计划" Tag="{StaticResource ReviewIconGeometry}" Command="{Binding OpenReviewPlanCommand}" Style="{StaticResource CardButtonStyle}" />
+                        </UniformGrid>
+                    </Border>
+                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="词表" Margin="0,20,0,10" />
+                    <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="18" BorderThickness="1">
+                        <UniformGrid x:Name="Imports" Columns="2">
+                            <Button Content="批量导入" Tag="{StaticResource UploadIconGeometry}" Command="{Binding OpenTextImportCommand}" Style="{StaticResource CardButtonStyle}" />
+                            <Button Content="导入收件箱" Tag="{StaticResource InboxIconGeometry}" Command="{Binding OpenImportInboxCommand}" Style="{StaticResource CardButtonStyle}" />
+                        </UniformGrid>
+                    </Border>
                 </StackPanel>
                 <StackPanel>
-<StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Import}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                    <TextBlock Style="{DynamicResource PanelTitleTextStyle}" Text="词表导入" Margin="0,0,0,18" />
-                    <Button Tag="{StaticResource FolderIconGeometry}" Content="批量导入词表" Command="{Binding OpenTextImportCommand}" Style="{StaticResource CardButtonStyle}" Margin="0,0,0,12" />
-                    <Button Tag="{StaticResource InboxIconGeometry}" Content="导入收件箱" Command="{Binding OpenImportInboxCommand}" Style="{StaticResource CardButtonStyle}" />
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.LearningReview}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <ContentControl Content="{Binding Approvals}" HorizontalContentAlignment="Stretch">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <views:PendingPlanChangesPage Embedded="True" />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
                 </StackPanel>
                 <StackPanel>
-<StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.LearningReview}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                    <TextBlock Style="{DynamicResource PanelTitleTextStyle}" Text="学习与复习" Margin="0,0,0,18" />
-                    <Button Tag="{StaticResource BookIconGeometry}" Content="学习计划" Command="{Binding OpenLearningPlanCommand}" Style="{StaticResource CardButtonStyle}" Margin="0,0,0,12" />
-                    <Button Tag="{StaticResource ReviewIconGeometry}" Content="复习计划" Command="{Binding OpenReviewPlanCommand}" Style="{StaticResource CardButtonStyle}" />
-                </StackPanel>
-                <StackPanel>
-<StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Mcp}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                    <Button Tag="{StaticResource InboxIconGeometry}" Content="待审批请求" Command="{Binding OpenPendingPlansCommand}"
-                            Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Margin="0,0,0,12" />
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:SettingsSection.Mcp}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <views:McpSettingsPage DataContext="{Binding Mcp}" />
                 </StackPanel>
             </StackPanel>

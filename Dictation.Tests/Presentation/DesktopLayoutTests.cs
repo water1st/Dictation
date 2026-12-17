@@ -35,6 +35,8 @@ namespace Dictation.Tests.Presentation
             Assert.Contains(buttons, b => ReferenceEquals(b.Command, root.SelectEnglishCommand));
             Assert.Empty(Children<ScrollViewer>(page));
             Assert.Equal(2, Children<LanguageBadge>(page).Count());
+            Assert.All(Children<LanguageBadge>(page), badge => Assert.Equal(104, badge.ActualWidth));
+            Assert.All(buttons, button => Assert.Equal(220, button.ActualHeight));
         });
 
         [Theory]
@@ -54,7 +56,22 @@ namespace Dictation.Tests.Presentation
             Assert.Contains(buttons, b => ReferenceEquals(b.Command, home.OpenReviewLibraryCommand));
             Assert.Contains(buttons, b => ReferenceEquals(b.Command, home.OpenWrongAnswersCommand));
             Assert.Contains(buttons, b => ReferenceEquals(b.Command, home.OpenLexiconLookupCommand));
-            Assert.DoesNotContain(buttons, b => ReferenceEquals(b.Command, home.OpenTextImportCommand) || ReferenceEquals(b.Command, home.OpenLearningPlanCommand));
+            Assert.Contains(buttons, b => ReferenceEquals(b.Command, home.OpenTextImportCommand));
+            Assert.Contains(buttons, b => ReferenceEquals(b.Command, home.OpenImportInboxCommand));
+            foreach (var (action, plan) in new[] { (home.OpenLearningCommand, home.OpenLearningPlanCommand),
+                (home.OpenReviewSessionCommand, home.OpenReviewPlanCommand) })
+            {
+                var main = Assert.Single(buttons, b => ReferenceEquals(b.Command, action));
+                var footer = Assert.Single(buttons, b => ReferenceEquals(b.Command, plan));
+                Assert.True(main.TranslatePoint(new Point(0, main.ActualHeight), page).Y <= footer.TranslatePoint(new Point(), page).Y);
+                Assert.Equal(main.ActualWidth, footer.ActualWidth, 1);
+                foreach (var button in new[] { main, footer })
+                {
+                    var center = button.TranslatePoint(new Point(button.ActualWidth / 2, button.ActualHeight / 2), page);
+                    var hit = Assert.IsAssignableFrom<DependencyObject>(VisualTreeHelper.HitTest(page, center)?.VisualHit);
+                    Assert.True(hit == button || button.IsAncestorOf(hit));
+                }
+            }
             Assert.Equal(home.LearningProgressLabel, Assert.IsType<TextBlock>(page.FindName("LearningProgressText")).Text);
             Assert.Equal(home.ReviewProgressLabel, Assert.IsType<TextBlock>(page.FindName("ReviewDailyProgress")).Text);
             var kana = Assert.Single(buttons, b => ReferenceEquals(b.Command, home.OpenKanaCommand));
@@ -79,8 +96,65 @@ namespace Dictation.Tests.Presentation
             await settings.SelectTargetLanguageAsync(LearningLanguage.English);
             Arrange(page, ResolvedTheme.Light);
             var import = Assert.Single(Children<Button>(page), b => ReferenceEquals(b.Command, settings.OpenTextImportCommand));
-            Assert.Equal(Visibility.Visible, Assert.IsType<StackPanel>(import.Parent).Visibility);
+            Assert.True(import.ActualWidth > 0);
+            Assert.Contains(Children<Button>(page), b => b.Command == settings.OpenLearningPlanCommand && b.ActualWidth > 0);
+            Assert.Contains(Children<Button>(page), b => Equals(b.Content, "计划审批"));
+            Assert.InRange(Assert.IsType<Border>(page.FindName("Sidebar")).TranslatePoint(new Point(), page).X, 15, 17);
             Assert.Contains(Children<TextBlock>(page), t => t.Text.Contains("目标语言"));
+        });
+
+        [Theory]
+        [InlineData(1024, 720, 1.0)]
+        [InlineData(860, 620, 1.25)]
+        [InlineData(840, 600, 1.5)]
+        [InlineData(690, 540, 1.0)]
+        [InlineData(570, 460, 1.5)]
+        public Task Navigation_ViewportChanges_ReflowsMenuAndTools(int width, int height, double scale) =>
+            ReviewPlanPageTests.RunStaAsync(async () =>
+        {
+            using var directory = new TemporaryDirectory();
+            using var provider = await WorkspaceSettingsNavigationTests.CreateProviderAsync(directory.Path);
+            using var scope = provider.CreateScope();
+            var settings = scope.ServiceProvider.GetRequiredService<SettingsViewModel>();
+            var page = new SettingsPage { DataContext = settings };
+            var workspace = new LanguageWorkspacePage { DataContext = settings.Home };
+            var host = ScrollBarThemeTests.CreateHost(page);
+            host.Width = width;
+            host.Height = height - 62;
+            VisualTreeHelper.SetRootDpi(host, new DpiScale(scale, scale));
+            foreach (var theme in new[] { ResolvedTheme.Light, ResolvedTheme.Dark })
+            {
+                ThemePalette.Apply(host.Resources, theme);
+                ScrollBarThemeTests.Layout(host);
+                var sidebar = Assert.IsType<Border>(page.FindName("Sidebar"));
+                var menu = Assert.IsType<System.Windows.Controls.Primitives.UniformGrid>(sidebar.Child);
+                Assert.Equal(width <= 690 ? 2 : 1, menu.Columns);
+                Assert.Equal(4, menu.Children.Count);
+                if (width > 690) Assert.InRange(Math.Abs(sidebar.ActualWidth - (width <= 840 ? 158 : 176)), 0, 1);
+                await settings.SelectSectionAsync(SettingsSection.LearningReview, TestContext.Current.CancellationToken);
+                ScrollBarThemeTests.Layout(host);
+                var approvals = Assert.Single(Children<PendingPlanChangesPage>(page));
+                Assert.True(approvals.ActualWidth > 0);
+                Assert.True(Assert.IsType<PendingPlanChangesViewModel>(approvals.DataContext).HasNoRequests);
+                Assert.False(settings.Mcp.Enabled);
+            }
+            var toolsHost = ScrollBarThemeTests.CreateHost(workspace);
+            toolsHost.Width = width;
+            toolsHost.Height = height - 62;
+            VisualTreeHelper.SetRootDpi(toolsHost, new DpiScale(scale, scale));
+            foreach (var language in new[] { LearningLanguage.Japanese, LearningLanguage.English })
+            {
+                await settings.Home.SelectLanguageAsync(language, TestContext.Current.CancellationToken);
+                ScrollBarThemeTests.Layout(toolsHost);
+                var practice = Assert.IsType<System.Windows.Controls.Primitives.UniformGrid>(workspace.FindName("PracticeTools"));
+                var viewer = Assert.Single(Children<ScrollViewer>(workspace));
+                Assert.True(viewer.ExtentWidth <= viewer.ViewportWidth + 1);
+                if (width <= 570) Assert.Equal(1, practice.Columns);
+                if (width >= 860) Assert.True(practice.TranslatePoint(new Point(0, practice.ActualHeight), viewer).Y <= viewer.ViewportHeight + 1);
+                viewer.ScrollToBottom();
+                ScrollBarThemeTests.Layout(toolsHost);
+                Assert.InRange(practice.TranslatePoint(new Point(0, practice.ActualHeight), viewer).Y, 1, viewer.ViewportHeight + 1);
+            }
         });
 
         [Fact]
@@ -148,8 +222,8 @@ namespace Dictation.Tests.Presentation
             var window = provider.GetRequiredService<HomeWindow>();
             try
             {
-                Assert.Equal(860, window.Width);
-                Assert.Equal(620, window.Height);
+                Assert.Equal(1024, window.Width);
+                Assert.Equal(720, window.Height);
                 Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
                 Assert.Equal(WindowStyle.None, window.WindowStyle);
                 Assert.Equal(new Thickness(0), WindowChrome.GetWindowChrome(window).ResizeBorderThickness);

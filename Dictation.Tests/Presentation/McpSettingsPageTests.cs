@@ -202,8 +202,8 @@ namespace Dictation.Tests.Presentation
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 window.UpdateLayout();
                 ScrollBarThemeTests.Export((FrameworkElement)window.Content, $"mcp-settings-{theme}");
-                Assert.Contains(Descendants<Button>(page), button => Equals(button.Content, "MCP"));
-                Assert.Contains(Descendants<TextBlock>(page), text => text.Text == "MCP 设置");
+                Assert.Contains(Descendants<Button>(page), button => Equals(button.Content, "MCP 服务"));
+                Assert.Contains(Descendants<TextBlock>(page), text => text.Text == "MCP 服务");
             }
             finally
             {
