@@ -89,6 +89,50 @@ namespace Dictation.Tests.Presentation
         }
 
         [Fact]
+        public async Task Settings_ConfirmApproval_RefreshesOtherLanguagesAndKeepsDecision()
+        {
+            using var directory = new TemporaryDirectory();
+            using var provider = await CreateProviderAsync(directory.Path);
+            var nav = provider.GetRequiredService<NavigationService>();
+            nav.InitializeHome(provider.GetRequiredService<LandingViewModel>());
+            await nav.OpenSettingsAsync(Token);
+            nav.CompleteTransition();
+            var settings = Assert.IsType<SettingsViewModel>(nav.CurrentPage);
+            var requests = provider.GetRequiredService<IPendingPlanRequests>();
+            var first = await requests.SubmitAsync(new SaveLearningPlanRequestDto(
+                LearningLanguage.Japanese, 34, 20, LearningSelectionMode.Random, EnglishFormLabelMode.GrammarName,
+                null, ["Dictionary"], [LearningChannel.MeaningWriting], [LearningOutputMode.Kana]), Token);
+            await settings.SelectSectionAsync(SettingsSection.LearningReview, Token);
+            var approvals = settings.Approvals;
+            approvals.SelectedRequest = Assert.Single(approvals.Requests);
+            Assert.Equal(first.RequestId, approvals.SelectedRequest.RequestId);
+            approvals.RejectCommand.Execute(null);
+            Assert.True(approvals.HasConfirmation);
+            approvals.CancelConfirmation();
+            await approvals.ConfirmAsync(Token);
+            Assert.Equal(PlanChangeStatus.Pending, approvals.SelectedRequest.Status);
+
+            var other = await requests.SubmitAsync(new SaveLearningPlanRequestDto(
+                LearningLanguage.English, 32, 20, LearningSelectionMode.Random, EnglishFormLabelMode.GrammarName,
+                null, ["Base"], [LearningChannel.MeaningWriting], [LearningOutputMode.Latin]), Token);
+            approvals.BeginApply();
+            Assert.True(approvals.HasConfirmation);
+            var busyObserved = false;
+            approvals.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName != nameof(approvals.IsBusy) || !approvals.IsBusy) return;
+                busyObserved = true;
+                Assert.False(nav.CanGoBack);
+                Assert.False(approvals.ConfirmCommand.CanExecute(null));
+            };
+            await approvals.ConfirmAsync(Token);
+            Assert.True(busyObserved);
+            Assert.True(nav.CanGoBack);
+            Assert.Equal(PlanChangeStatus.Applied, approvals.SelectedRequest?.Status);
+            Assert.Contains(approvals.Requests, item => item.RequestId == other.RequestId);
+        }
+
+        [Fact]
         public async Task Navigation_InvalidSourceLanguageOrCancellation_RejectsWithoutPageChange()
         {
             using var directory = new TemporaryDirectory();

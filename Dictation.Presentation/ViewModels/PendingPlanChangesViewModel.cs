@@ -158,7 +158,18 @@ namespace Dictation.Presentation.ViewModels
                 {
                     pendingPlanNavigation.NotifyPlanApplied(result.Preview.Kind, result.Preview.Language);
                 }
-                ReplaceRequests(Requests.Select(item => item.RequestId == result.RequestId ? result : item).ToArray(), result.RequestId);
+                // 决定已提交。若后续列表读取失败，仍保留本次处理结果和原有内容。
+                var updated = Requests.Select(item => item.RequestId == result.RequestId ? result : item).ToArray();
+                try
+                {
+                    var latest = await Task.Run(() => approvals.ListAsync(cancellationToken), cancellationToken);
+                    ReplaceRequests(latest, result.RequestId);
+                }
+                catch (Exception error) when (error is not OperationCanceledException)
+                {
+                    ReplaceRequests(updated, result.RequestId);
+                    SetError("请求已处理，刷新列表失败。请稍后重试。");
+                }
                 ResultMessage = result.Status switch
                 {
                     PlanChangeStatus.Applied => "计划变更已应用。",

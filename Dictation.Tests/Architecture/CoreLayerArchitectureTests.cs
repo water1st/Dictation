@@ -261,7 +261,8 @@ namespace Dictation.Tests.Architecture
                     typeof(ILearningSessionReader),
                     typeof(Dictation.Core.Review.IReviewProgressReader),
                     typeof(Dictation.Core.Kana.IKanaProgressReader),
-                    typeof(Dictation.Core.Statistics.IDailyCheckInReader)
+                    typeof(Dictation.Core.Statistics.IDailyCheckInReader),
+                    typeof(Dictation.Core.Review.IReviewSessionReader)
                 },
                 homeParameters);
 

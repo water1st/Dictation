@@ -11,24 +11,60 @@
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
             <ResourceDictionary Source="/Dictation;component/Theme/NavigationCards.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}" />
+        <Geometry x:Key="CalendarIconGeometry">M2,4 H20 V20 H2 Z M6,1 V6 M16,1 V6 M2,9 H20 M7,14 L10,17 L15,12</Geometry>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style x:Key="Surface" TargetType="Button" BasedOn="{StaticResource NavigationCardButtonStyle}">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="17" Padding="{TemplateBinding Padding}"
+                                BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+                            <ContentPresenter VerticalAlignment="Center" TextElement.FontSize="{DynamicResource BodyFontSize}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ProgressBar">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" CornerRadius="3" Background="{DynamicResource NeutralBrush}" />
+                            <Border x:Name="PART_Indicator" CornerRadius="3" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Error" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+            </Style.Triggers>
+        </Style>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Margin="{DynamicResource PageContentMargin}">
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /></Grid.RowDefinitions>
-        <Grid Margin="{DynamicResource SectionBottomMargin}">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
-            <views:LanguageBadge SourceLanguage="{Binding SelectedLanguage}" IsActive="True" Width="64" Height="64" />
-            <StackPanel Grid.Column="2" Style="{DynamicResource HeaderTextGroupStyle}">
-                <TextBlock Style="{DynamicResource WorkspaceTitleTextStyle}" Text="{Binding CurrentLanguageLabel}" />
-                <TextBlock Style="{DynamicResource BadgeTextStyle}" Text="学习与复习" Margin="0,4,0,0" Foreground="{DynamicResource SecondaryForegroundBrush}" />
-            </StackPanel>
-        </Grid>
-        <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <Border x:Name="CheckInCard" Margin="0,0,0,0" Padding="20,16" CornerRadius="18"
-                        Background="{DynamicResource AccentSoftBrush}">
+    <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Body">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="学习足迹" AutomationProperties.Name="学习足迹" VerticalAlignment="Center" Tag="{StaticResource CalendarIconGeometry}"
+                        Style="{StaticResource SecondaryActionButtonStyle}"
+                        Command="{Binding DataContext.OpenStatisticsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <WrapPanel>
+                    <TextBlock Text="今日任务" Style="{DynamicResource WorkspaceTitleTextStyle}" />
+                    <Border x:Name="CheckInCard" Margin="12,0,0,0" Padding="9,3" CornerRadius="7" VerticalAlignment="Center"
+                            Background="{DynamicResource AccentSoftBrush}">
                     <Border.Style>
                         <Style TargetType="Border">
                             <Style.Triggers>
@@ -45,92 +81,167 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <StackPanel>
-                        <TextBlock Style="{DynamicResource CheckInStatusTextStyle}" x:Name="TodayCheckInStatus" Text="{Binding CheckInStatusLabel}"
-                                   Foreground="{DynamicResource AccentBrush}" />
-                        <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding ActualTasksLabel}" Margin="0,5,0,0" TextWrapping="Wrap" />
-                        <TextBlock Style="{DynamicResource CaptionTextStyle}" Text="当天任务在首次练习时确定，日语与英语分别打卡。" Margin="0,5,0,0"
-                                   Foreground="{DynamicResource SecondaryForegroundBrush}" />
-                        <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding CheckInErrorMessage}" TextWrapping="Wrap" />
-                    </StackPanel>
+                        <TextBlock x:Name="TodayCheckInStatus" Text="{Binding CheckInStatusLabel}" TextWrapping="Wrap"
+                                   Style="{DynamicResource BadgeTextStyle}" Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                </WrapPanel>
+            </DockPanel>
+            <UniformGrid x:Name="Tasks" Columns="2">
+                    <Border Margin="10,0" Style="{StaticResource Panel}">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <Button x:Name="StartLearningButton" Tag="{StaticResource BookIconGeometry}" Command="{Binding OpenLearningCommand}" AutomationProperties.Name="{Binding LearningAction}"
+                                    Style="{StaticResource Surface}" Padding="{DynamicResource TaskPadding}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Border Width="44" Height="44" Background="{DynamicResource AccentSoftBrush}" CornerRadius="12" Margin="0,0,14,0">
+                                            <Path Data="{StaticResource BookIconGeometry}" Width="24" Height="24" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource AccentBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                        </Border>
+                                        <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                        <TextBlock Text="{Binding LearningAction, FallbackValue=开始学习}" TextWrapping="Wrap"
+                                                   Style="{DynamicResource NavigationTitleTextStyle}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <DockPanel Margin="{DynamicResource NumberMargin}">
+                                        <TextBlock x:Name="LearningProgressText" DockPanel.Dock="Right" Style="{DynamicResource StrongBodyTextStyle}"
+                                                   views:ProgressLabel.Value="{Binding LearningProgressLabel}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding LearningStatus, FallbackValue=今日已学}" TextWrapping="Wrap"
+                                                   Style="{DynamicResource SecondaryBodyTextStyle}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <ProgressBar Height="6" Margin="0,8,0,0" Value="{Binding LearningFraction, Mode=OneWay}" Maximum="1" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="1" Style="{StaticResource Surface}" MinHeight="{DynamicResource PlanHeight}" Padding="24,4"
+                                    Tag="{StaticResource SettingsIconGeometry}" Command="{Binding OpenLearningPlanCommand}" AutomationProperties.Name="学习计划">
+                                <DockPanel>
+                                    <Path Data="{StaticResource SettingsIconGeometry}" Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Right"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                    <TextBlock Text="学习计划" Style="{DynamicResource StrongBodyTextStyle}" Margin="10,0" />
+                                </DockPanel>
+                            </Button>
+                            <Border Grid.Row="1" Height="1" Background="{DynamicResource BorderBrush}" VerticalAlignment="Top" IsHitTestVisible="False" />
+                        </Grid>
+                    </Border>
+                    <Border x:Name="ReviewCard" Margin="10,0" Style="{StaticResource Panel}">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <Button x:Name="StartReviewButton" Tag="{StaticResource ReviewIconGeometry}" Command="{Binding OpenReviewSessionCommand}" AutomationProperties.Name="{Binding ReviewAction}"
+                                    Style="{StaticResource Surface}" Padding="{DynamicResource TaskPadding}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Border Width="44" Height="44" Background="{DynamicResource AccentSoftBrush}" CornerRadius="12" Margin="0,0,14,0">
+                                            <Path Data="{StaticResource ReviewIconGeometry}" Width="24" Height="24" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource AccentBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                        </Border>
+                                        <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                        <TextBlock Text="{Binding ReviewAction, FallbackValue=开始复习}" TextWrapping="Wrap"
+                                                   Style="{DynamicResource NavigationTitleTextStyle}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <DockPanel Margin="{DynamicResource NumberMargin}">
+                                        <TextBlock x:Name="ReviewDailyProgress" DockPanel.Dock="Right" Style="{DynamicResource StrongBodyTextStyle}"
+                                                   views:ProgressLabel.Value="{Binding ReviewProgressLabel}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding ReviewStatus, FallbackValue=今日已复习}" TextWrapping="Wrap"
+                                                   Style="{DynamicResource SecondaryBodyTextStyle}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <ProgressBar Height="6" Margin="0,8,0,0" Value="{Binding ReviewFraction, Mode=OneWay}" Maximum="1" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="1" Style="{StaticResource Surface}" MinHeight="{DynamicResource PlanHeight}" Padding="24,4"
+                                    Tag="{StaticResource SettingsIconGeometry}" Command="{Binding OpenReviewPlanCommand}" AutomationProperties.Name="复习计划">
+                                <DockPanel>
+                                    <Path Data="{StaticResource SettingsIconGeometry}" Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Right"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                    <TextBlock Text="复习计划" Style="{DynamicResource StrongBodyTextStyle}" Margin="10,0" />
+                                </DockPanel>
+                            </Button>
+                            <Border Grid.Row="1" Height="1" Background="{DynamicResource BorderBrush}" VerticalAlignment="Top" IsHitTestVisible="False" />
+                        </Grid>
+                    </Border>
+            </UniformGrid>
+                <TextBlock Text="词汇工具" Style="{DynamicResource ListTitleTextStyle}" FontWeight="Bold" Margin="{DynamicResource GroupMargin}" />
+                <Border Style="{StaticResource Panel}">
+                    <UniformGrid x:Name="VocabularyTools" Columns="3">
+                        <Button Style="{StaticResource Surface}" MinHeight="{DynamicResource ToolHeight}" Padding="{DynamicResource ToolPadding}"
+                                Tag="{StaticResource SearchIconGeometry}" Command="{Binding OpenLexiconLookupCommand}" AutomationProperties.Name="本地查词">
+                            <DockPanel>
+                                <Path Data="{StaticResource SearchIconGeometry}" Width="22" Height="22" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource SecondaryForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                <StackPanel Margin="12,0,4,0">
+                                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="本地查词" TextWrapping="Wrap" />
+                                    <TextBlock Style="{DynamicResource MetadataTextStyle}" Foreground="{DynamicResource SecondaryForegroundBrush}" Text="查释义与词形" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource Surface}" MinHeight="{DynamicResource ToolHeight}" Padding="{DynamicResource ToolPadding}"
+                                Tag="{StaticResource UploadIconGeometry}" Command="{Binding OpenTextImportCommand}" AutomationProperties.Name="批量导入">
+                            <DockPanel>
+                                <Border Background="{DynamicResource BorderBrush}" Width="1" Height="{DynamicResource DividerHeight}" Margin="{DynamicResource DividerMargin}" />
+                                <Path Data="{StaticResource UploadIconGeometry}" Width="22" Height="22" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource SecondaryForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                <StackPanel Margin="12,0,4,0">
+                                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="批量导入" TextWrapping="Wrap" />
+                                    <TextBlock Style="{DynamicResource MetadataTextStyle}" Foreground="{DynamicResource SecondaryForegroundBrush}" Text="粘贴或选择 TXT" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource Surface}" MinHeight="{DynamicResource ToolHeight}" Padding="{DynamicResource ToolPadding}"
+                                Tag="{StaticResource InboxIconGeometry}" Command="{Binding OpenImportInboxCommand}" AutomationProperties.Name="导入收件箱">
+                            <DockPanel>
+                                <Border Background="{DynamicResource BorderBrush}" Width="1" Height="{DynamicResource DividerHeight}" Margin="{DynamicResource DividerMargin}" />
+                                <Path Data="{StaticResource InboxIconGeometry}" Width="22" Height="22" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource SecondaryForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                <StackPanel Margin="12,0,4,0">
+                                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="导入收件箱" TextWrapping="Wrap" />
+                                    <TextBlock Style="{DynamicResource MetadataTextStyle}" Foreground="{DynamicResource SecondaryForegroundBrush}" Text="确认词组去向" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </UniformGrid>
                 </Border>
-
-                <Grid Margin="0,16,0,0" Grid.IsSharedSizeScope="True">
-                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" SharedSizeGroup="WorkspaceCardRow" />
-                        <RowDefinition Height="Auto" SharedSizeGroup="WorkspaceCardRow" />
-                        <RowDefinition Height="Auto" SharedSizeGroup="WorkspaceCardRow" />
-                        <RowDefinition Height="Auto" SharedSizeGroup="WorkspaceCardRow" />
-                    </Grid.RowDefinitions>
-                    <Button Tag="{StaticResource BookIconGeometry}"  Grid.Row="0" Grid.Column="0" Margin="0,0,12,12"
-                            Style="{StaticResource CardButtonStyle}"
-                            Command="{Binding OpenLearningCommand}">
-                        <StackPanel Style="{DynamicResource NavigationTextGroupStyle}">
-                            <TextBlock Style="{DynamicResource NavigationTitleTextStyle}" Text="开始学习" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="继续学习开启新轮" TextWrapping="Wrap" Margin="{DynamicResource DescriptionTopMargin}" />
-                            <TextBlock Style="{DynamicResource StrongBodyTextStyle}" x:Name="LearningProgressText" Text="{Binding LearningProgressLabel}" Margin="0,10,0,0" Foreground="{DynamicResource AccentBrush}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="{StaticResource ReviewIconGeometry}" x:Name="StartReviewButton" Grid.Row="0" Grid.Column="1" Margin="0,0,12,12"
-                            Style="{StaticResource CardButtonStyle}"
-                            Command="{Binding OpenReviewSessionCommand}">
-                        <StackPanel Style="{DynamicResource NavigationTextGroupStyle}">
-                            <TextBlock Style="{DynamicResource NavigationTitleTextStyle}" Text="开始复习" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="复习待测到期词组" TextWrapping="Wrap" Margin="{DynamicResource DescriptionTopMargin}" />
-                            <TextBlock Style="{DynamicResource StrongBodyTextStyle}" x:Name="ReviewDailyProgress" Text="{Binding ReviewProgressLabel}" Margin="0,10,0,0" Foreground="{DynamicResource AccentBrush}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="{StaticResource BookIconGeometry}"  Grid.Row="1" Grid.Column="0" Margin="0,0,12,12"
-                            Style="{StaticResource CardButtonStyle}"
-                            Command="{Binding OpenReviewLibraryCommand}">
-                        <StackPanel Style="{DynamicResource NavigationTextGroupStyle}">
-                            <TextBlock Style="{DynamicResource NavigationTitleTextStyle}" Text="复习词库" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="查看已学词组进度" TextWrapping="Wrap" Margin="{DynamicResource DescriptionTopMargin}" />
-
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="{StaticResource LanguageIconGeometry}" x:Name="KanaButton" Grid.Row="1" Grid.Column="1" Margin="0,0,12,12"
-                            Style="{StaticResource CardButtonStyle}" Visibility="{Binding IsJapaneseSelected, Converter={StaticResource BoolVisibility}}"
-                            Command="{Binding OpenKanaCommand}">
-                        <StackPanel Style="{DynamicResource NavigationTextGroupStyle}">
-                            <TextBlock Style="{DynamicResource NavigationTitleTextStyle}" Text="五十音听写" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="独立练习假名听写发音" TextWrapping="Wrap" Margin="{DynamicResource DescriptionTopMargin}" />
-                            <TextBlock Style="{DynamicResource StrongBodyTextStyle}" x:Name="KanaProgressText" Text="{Binding KanaProgressLabel}" Margin="0,10,0,0" Foreground="{DynamicResource AccentBrush}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="{StaticResource ChartIconGeometry}"  Grid.Row="2" Grid.Column="0" Margin="0,0,12,12"
-                            Style="{StaticResource CardButtonStyle}"
-                            Command="{Binding DataContext.OpenStatisticsCommand, RelativeSource={RelativeSource AncestorType=Window}}">
-                        <StackPanel Style="{DynamicResource NavigationTextGroupStyle}">
-                            <TextBlock Style="{DynamicResource NavigationTitleTextStyle}" Text="学习足迹" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="查看打卡记忆趋势" TextWrapping="Wrap" Margin="{DynamicResource DescriptionTopMargin}" />
-
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="{StaticResource ReviewIconGeometry}"  Grid.Row="2" Grid.Column="1" Margin="0,0,12,12"
-                            Style="{StaticResource CardButtonStyle}"
-                            Command="{Binding OpenWrongAnswersCommand}">
-                        <StackPanel Style="{DynamicResource NavigationTextGroupStyle}">
-                            <TextBlock Style="{DynamicResource NavigationTitleTextStyle}" Text="错题回顾" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="错题词形针对重练" TextWrapping="Wrap" Margin="{DynamicResource DescriptionTopMargin}" />
-
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="{StaticResource SearchIconGeometry}"  Grid.Row="3" Grid.Column="0" Margin="0,0,12,12"
-                            Style="{StaticResource CardButtonStyle}"
-                            Command="{Binding OpenLexiconLookupCommand}">
-                        <StackPanel Style="{DynamicResource NavigationTextGroupStyle}">
-                            <TextBlock Style="{DynamicResource NavigationTitleTextStyle}" Text="本地查词" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="浏览本地词义词形" TextWrapping="Wrap" Margin="{DynamicResource DescriptionTopMargin}" />
-
-                        </StackPanel>
-                    </Button>
-                </Grid>
-                <TextBlock Style="{DynamicResource BodyTextStyle}" x:Name="ReviewProgressError" Text="{Binding ReviewProgressErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
-                <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding KanaProgressErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
-                <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding ErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
-            </StackPanel>
-        </ScrollViewer>
-    </Grid>
+                <TextBlock Text="练习与回顾" Style="{DynamicResource ListTitleTextStyle}" FontWeight="Bold" Margin="{DynamicResource GroupMargin}" />
+                <Border Style="{StaticResource Panel}">
+                    <UniformGrid x:Name="PracticeTools" Columns="3">
+                        <Button Style="{StaticResource Surface}" MinHeight="{DynamicResource ToolHeight}" Padding="{DynamicResource ToolPadding}"
+                                Tag="{StaticResource BookIconGeometry}" Command="{Binding OpenReviewLibraryCommand}" AutomationProperties.Name="复习词库">
+                            <DockPanel>
+                                <Path Data="{StaticResource BookIconGeometry}" Width="22" Height="22" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource SecondaryForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                <StackPanel Margin="12,0,4,0">
+                                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="复习词库" TextWrapping="Wrap" />
+                                    <TextBlock Style="{DynamicResource MetadataTextStyle}" Foreground="{DynamicResource SecondaryForegroundBrush}" Text="查看词形记忆" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource Surface}" MinHeight="{DynamicResource ToolHeight}" Padding="{DynamicResource ToolPadding}"
+                                Tag="{StaticResource ListIconGeometry}" Command="{Binding OpenWrongAnswersCommand}" AutomationProperties.Name="错题回顾">
+                            <DockPanel>
+                                <Border Background="{DynamicResource BorderBrush}" Width="1" Height="{DynamicResource DividerHeight}" Margin="{DynamicResource DividerMargin}" />
+                                <Path Data="{StaticResource ListIconGeometry}" Width="22" Height="22" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource SecondaryForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                <StackPanel Margin="12,0,4,0">
+                                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="错题回顾" TextWrapping="Wrap" />
+                                    <TextBlock Style="{DynamicResource MetadataTextStyle}" Foreground="{DynamicResource SecondaryForegroundBrush}" Text="查看记录与重练" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource Surface}" MinHeight="{DynamicResource ToolHeight}" Padding="{DynamicResource ToolPadding}"
+                                Tag="{StaticResource LanguageIconGeometry}" Command="{Binding OpenKanaCommand}" AutomationProperties.Name="五十音听写"
+                                x:Name="KanaButton" Visibility="{Binding IsJapaneseSelected, Converter={StaticResource BoolVisibility}}">
+                            <DockPanel>
+                                <Border Background="{DynamicResource BorderBrush}" Width="1" Height="{DynamicResource DividerHeight}" Margin="{DynamicResource DividerMargin}" />
+                                <Path Data="{StaticResource LanguageIconGeometry}" Width="22" Height="22" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource ForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                <Border DockPanel.Dock="Right" Visibility="{DynamicResource ArrowVisibility}"><Path Data="{StaticResource ForwardIconGeometry}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8" Stroke="{DynamicResource SecondaryForegroundBrush}" StrokeLineJoin="Round" VerticalAlignment="Center" /></Border>
+                                <StackPanel Margin="12,0,4,0">
+                                    <TextBlock Style="{DynamicResource ListTitleTextStyle}" Text="五十音听写" TextWrapping="Wrap" />
+                                    <TextBlock Style="{DynamicResource MetadataTextStyle}" Foreground="{DynamicResource SecondaryForegroundBrush}" x:Name="KanaProgressText" Text="{Binding KanaProgressLabel}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </UniformGrid>
+                </Border>
+            <TextBlock Style="{DynamicResource CaptionTextStyle}" Text="{Binding ActualTasksLabel}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <TextBlock x:Name="ReviewProgressError" Style="{StaticResource Error}" Text="{Binding ReviewProgressErrorMessage}" />
+            <TextBlock Style="{StaticResource Error}" Text="{Binding KanaProgressErrorMessage}" />
+            <TextBlock Style="{StaticResource Error}" Text="{Binding CheckInErrorMessage}" />
+            <TextBlock Style="{StaticResource Error}" Text="{Binding ErrorMessage}" />
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

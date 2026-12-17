@@ -57,6 +57,9 @@ namespace Dictation.Presentation.Shell
 
         public object? CurrentPage => navigationHost.CurrentPage;
 
+        public bool IsWorkspace => CurrentPage is HomeViewModel;
+        public Dictation.Core.Configuration.LearningLanguage? WorkspaceLanguage => (CurrentPage as HomeViewModel)?.SelectedLanguage;
+
         public string PageTitle => navigationHost.PageTitle;
 
         public bool CanGoBack => navigationHost.CanGoBack;
@@ -95,6 +98,8 @@ namespace Dictation.Presentation.Shell
             OnPropertyChanged(e.PropertyName);
             if (e.PropertyName == nameof(INavigationHost.CurrentPage))
             {
+                OnPropertyChanged(nameof(IsWorkspace));
+                OnPropertyChanged(nameof(WorkspaceLanguage));
                 OnPropertyChanged(nameof(IsBackButtonVisible));
                 OnPropertyChanged(nameof(IsSettingsButtonVisible));
             }

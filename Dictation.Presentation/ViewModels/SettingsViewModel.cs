@@ -9,12 +9,13 @@ namespace Dictation.Presentation.ViewModels
     public sealed class SettingsViewModel : INotifyPropertyChanged
     {
         public SettingsViewModel(HomeViewModel home, IHomeNavigation navigation, McpSettingsViewModel mcp,
-            IPendingPlanNavigation pendingPlans)
+            IPendingPlanNavigation pendingPlans, PendingPlanChangesViewModel approvals)
         {
             ArgumentNullException.ThrowIfNull(home);
             ArgumentNullException.ThrowIfNull(navigation);
             ArgumentNullException.ThrowIfNull(mcp);
             ArgumentNullException.ThrowIfNull(pendingPlans);
+            Approvals = approvals ?? throw new ArgumentNullException(nameof(approvals));
             Home = home;
             Mcp = mcp;
             SettingsTargetLanguage = home.SelectedLanguage;
@@ -32,6 +33,8 @@ namespace Dictation.Presentation.ViewModels
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
+        public PendingPlanChangesViewModel Approvals { get; }
+        internal Dictionary<SettingsSection, double> ScrollOffsets { get; } = new();
         public HomeViewModel Home { get; }
         public McpSettingsViewModel Mcp { get; }
         public SettingsSection SelectedSection { get; private set; }
@@ -55,11 +58,18 @@ namespace Dictation.Presentation.ViewModels
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!Enum.IsDefined(section)) throw new ArgumentOutOfRangeException(nameof(section));
+            if (Approvals.IsBusy) return;
             if (SelectedSection != section)
             {
                 if (SelectedSection == SettingsSection.Mcp) Mcp.CancelOperation();
+                Approvals.CancelConfirmation();
                 SelectedSection = section;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedSection)));
+            }
+            if (section == SettingsSection.LearningReview)
+            {
+                Approvals.Initialize(SettingsTargetLanguage);
+                await Approvals.RefreshAsync(cancellationToken);
             }
             if (section == SettingsSection.Mcp && !Mcp.IsBusy) await Mcp.RefreshAsync(cancellationToken);
         }
@@ -77,6 +87,10 @@ namespace Dictation.Presentation.ViewModels
         }
 
         /// <summary>离开设置时立即取消内部异步操作，作用域由导航转场释放。</summary>
-        public void CancelOperation() => Mcp.CancelOperation();
+        public void CancelOperation()
+        {
+            Approvals.CancelConfirmation();
+            Mcp.CancelOperation();
+        }
     }
 }

@@ -19,35 +19,42 @@
         </ControlTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Margin="{DynamicResource PageContentMargin}" MaxWidth="852">
+    <Grid Margin="34,24" MaxWidth="832">
         <StackPanel VerticalAlignment="Center">
             <TextBlock Style="{DynamicResource HeroTitleTextStyle}" Text="今天想练什么？" />
-            <TextBlock Style="{DynamicResource IntroTextStyle}" Text="选择一种语言，开始今天的学习与复习。" Margin="0,10,0,30" TextWrapping="Wrap" />
-            <UniformGrid x:Name="Entries" Columns="2" Margin="-10,0">
-                <Button Command="{Binding SelectJapaneseCommand}" Style="{StaticResource LanguageEntryButtonStyle}" MinHeight="220" Margin="10,8" AutomationProperties.Name="日语">
+            <UniformGrid x:Name="Entries" Columns="2" Margin="-10,18,-10,-10">
+                <Button Command="{Binding SelectJapaneseCommand}" Style="{StaticResource LanguageEntryButtonStyle}" MinHeight="220" Margin="10" AutomationProperties.Name="日语">
                     <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="24" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <StackPanel x:Name="JapaneseEntryTextGroup" Style="{DynamicResource LanguageEntryTextGroupStyle}">
                             <TextBlock Style="{DynamicResource LanguageEntryTitleTextStyle}" Text="日语" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="假名、汉字听写练习" Margin="0,4,0,0" />
+                            <TextBlock Style="{DynamicResource CaptionTextStyle}" FontSize="14" Foreground="{DynamicResource SecondaryForegroundBrush}" Text="假名、汉字听写练习" Margin="0,5,0,0" />
                         </StackPanel>
                         <views:LanguageBadge Grid.Column="2" SourceLanguage="Japanese" IsActive="True"
-                            Width="{Binding ActualHeight, ElementName=JapaneseEntryTextGroup}" Height="{Binding ActualHeight, ElementName=JapaneseEntryTextGroup}" VerticalAlignment="Center" />
+                            Width="104" Height="104" VerticalAlignment="Center" />
                     </Grid>
                 </Button>
-                <Button Command="{Binding SelectEnglishCommand}" Style="{StaticResource LanguageEntryButtonStyle}" MinHeight="220" Margin="10,8" AutomationProperties.Name="英语">
+                <Button Command="{Binding SelectEnglishCommand}" Style="{StaticResource LanguageEntryButtonStyle}" MinHeight="220" Margin="10" AutomationProperties.Name="英语">
                     <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="24" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <StackPanel x:Name="EnglishEntryTextGroup" Style="{DynamicResource LanguageEntryTextGroupStyle}">
                             <TextBlock Style="{DynamicResource LanguageEntryTitleTextStyle}" Text="英语" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Text="词形变化与键盘听写" Margin="0,4,0,0" />
+                            <TextBlock Style="{DynamicResource CaptionTextStyle}" FontSize="14" Foreground="{DynamicResource SecondaryForegroundBrush}" Text="词形变化与键盘听写" Margin="0,5,0,0" />
                         </StackPanel>
                         <views:LanguageBadge Grid.Column="2" SourceLanguage="English" IsActive="True"
-                            Width="{Binding ActualHeight, ElementName=EnglishEntryTextGroup}" Height="{Binding ActualHeight, ElementName=EnglishEntryTextGroup}" VerticalAlignment="Center" />
+                            Width="104" Height="104" VerticalAlignment="Center" />
                     </Grid>
                 </Button>
             </UniformGrid>
-            <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding Home.ErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,20,0,0" />
+            <TextBlock Text="{Binding Home.ErrorMessage, TargetNullValue=''}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
     </Grid>
 </UserControl>

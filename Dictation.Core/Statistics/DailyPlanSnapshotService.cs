@@ -49,6 +49,15 @@ namespace Dictation.Core.Statistics
             var date = clock.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var code = language.ToString();
             if (await snapshots.GetSnapshotAsync(code, date, cancellationToken) is not null) return;
+            var targets = await PreviewAsync(language, date, cancellationToken);
+            if (targets.LearningTarget == 0 && targets.ReviewTarget == 0 && targets.KanaTarget == 0) return;
+            await snapshots.InsertIfAbsentAsync(targets, cancellationToken);
+        }
+
+        /// <summary>按首次练习的相同规则只读计算当前可用数量，预览不冻结目标。</summary>
+        internal async Task<DailyPlanSnapshotPo> PreviewAsync(LearningLanguage language, string date, CancellationToken cancellationToken)
+        {
+            var code = language.ToString();
             var learningPlan = await learningPlans.LoadAsync(language, cancellationToken);
             var learningCompleted = await snapshots.GetCompletedGroupIdsAsync(code, date, false, cancellationToken);
             var enabled = learningPlan.FormCodes.ToHashSet(StringComparer.Ordinal);
@@ -71,8 +80,7 @@ namespace Dictation.Core.Statistics
             var kanaTarget = language == LearningLanguage.Japanese ? (await kana.GetProgressAsync(cancellationToken)).Target : 0;
             var learningTarget = Math.Min(learningPlan.DailyNewTarget, learningIds.Count);
             var reviewTarget = Math.Min(reviewPlan.DailyReviewTarget, reviewIds.Count);
-            if (learningTarget == 0 && reviewTarget == 0 && kanaTarget == 0) return;
-            await snapshots.InsertIfAbsentAsync(new DailyPlanSnapshotPo(code, date, learningTarget, reviewTarget, kanaTarget), cancellationToken);
+            return new DailyPlanSnapshotPo(code, date, learningTarget, reviewTarget, kanaTarget);
         }
     }
 }

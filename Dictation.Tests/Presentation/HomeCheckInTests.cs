@@ -20,6 +20,28 @@ namespace Dictation.Tests.Presentation
         private static CancellationToken token => TestContext.Current.CancellationToken;
 
         [Fact]
+        public async Task Workspace_NoSnapshot_PreviewsAvailableTargetsWithoutRecordingCheckIn()
+        {
+            using var directory = new TemporaryDirectory();
+            using var provider = await CreateAsync(directory.Path);
+            var home = provider.GetRequiredService<HomeViewModel>();
+            await home.InitializeAsync(token);
+            Assert.Equal("今日无可用项", home.LearningStatus);
+            Assert.Equal("今日无可用项", home.ReviewStatus);
+            Assert.Equal(0, home.LearningFraction);
+            var id = await ReviewPlanPresentationTestHost.ImportAsync(provider);
+            await ExecuteAsync(provider, "INSERT INTO LearningGroupProgress VALUES(@id,'Japanese','2026-10-12','2026-10-12');", new { id });
+            await home.RefreshDailyProgressAsync(token);
+            Assert.Null(home.CheckInErrorMessage);
+            Assert.Equal("今日已完成", home.LearningStatus);
+            Assert.Equal(1, home.LearningFraction);
+            Assert.False(home.IsTodayCheckedIn);
+            Assert.False(home.ShowCheckInCelebration);
+            Assert.Null(await provider.GetRequiredService<DailyCheckInDataAccessor>()
+                .GetSnapshotAsync("Japanese", StatisticsTestHost.Today, token));
+        }
+
+        [Fact]
         public async Task Refresh_RealCompletionCelebratesOnlyOnceAndDeleteWithdrawsBadge()
         {
             using var directory = new TemporaryDirectory();
