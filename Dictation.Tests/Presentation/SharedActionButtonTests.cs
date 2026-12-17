@@ -50,7 +50,7 @@ namespace Dictation.Tests.Presentation
                 ThemePalette.Apply(host.Resources, ResolvedTheme.Dark);
                 FormControlThemeTests.Layout(host);
                 var buttons = FormControlThemeTests.Children<Button>(page).Where(button =>
-                    button.GetBindingExpression(Button.CommandProperty)?.ParentBinding.Path?.Path is "RefreshCommand" or "SearchCommand" or "SaveCommand").ToArray();
+                    button.GetBindingExpression(Button.CommandProperty)?.ParentBinding.Path?.Path is "RefreshCommand" or "SearchCommand" or "SaveCommand" or "OpenInboxCommand").ToArray();
                 Assert.NotEmpty(buttons);
                 foreach (var button in buttons)
                 {

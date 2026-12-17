@@ -13,311 +13,286 @@
             <ResourceDictionary Source="/Dictation;component/Theme/Buttons.xaml" />
             <ResourceDictionary Source="/Dictation;component/Theme/FormControls.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style x:Key="LookupButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryActionButtonStyle}" />
-
-        <Style x:Key="LookupComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource FormComboBoxStyle}">
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="FontSize" Value="{DynamicResource ControlFontSize}" />
-            <Setter Property="MaxDropDownHeight" Value="340" />
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundBrush}" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+            </Style.Triggers>
         </Style>
-
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource NeutralBrush}" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style x:Key="ResultItem" TargetType="ListBoxItem">
+            <Setter Property="AutomationProperties.AutomationId" Value="{Binding SourceSenseId}" />
+            <Setter Property="AutomationProperties.Name">
+                <Setter.Value>
+                    <MultiBinding StringFormat="{}{0} · {1} · {2}">
+                        <Binding Path="Headword" />
+                        <Binding Path="PartOfSpeechLabel" />
+                        <Binding Path="Meanings[0]" FallbackValue="暂无中文释义" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Card" Padding="16,14" CornerRadius="14" BorderThickness="1"
+                                Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                            <Grid>
+                                <Path x:Name="SelectionMark" Data="{StaticResource CheckIconGeometry}"
+                                      Visibility="Collapsed" Width="11" Height="11" Margin="-14,0,0,0"
+                                      Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" Stretch="Uniform"
+                                      HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                <ContentPresenter />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource NeutralBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="SelectionMark" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate x:Key="LookupResultTemplate">
-            <Border Margin="0,3"
-                    Padding="12"
-                    Background="{DynamicResource CardBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Style="{DynamicResource ListTitleTextStyle}"
-                                   Text="{Binding Headword}" TextWrapping="Wrap" />
-                        <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,3,0,0"
-                                   Text="{Binding Reading}" TextWrapping="Wrap" />
-                        <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,7,0,0"
-                                   Text="{Binding Meanings[0], FallbackValue=暂无中文释义, TargetNullValue=暂无中文释义}"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-                    <TextBlock Style="{DynamicResource BodyTextStyle}" Grid.Column="1"
-                               Margin="14,0,0,0"
-                               VerticalAlignment="Top"
-                               Foreground="{DynamicResource AccentBrush}"
-                               Text="{Binding PartOfSpeechLabel}" />
-                </Grid>
-            </Border>
+            <StackPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource Badge}">
+                        <TextBlock Text="{Binding PartOfSpeechLabel}" FontSize="13" FontWeight="Medium"
+                                   Foreground="{DynamicResource ForegroundBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding Headword}" FontSize="18" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundBrush}" TextWrapping="Wrap" />
+                </DockPanel>
+                <TextBlock Text="{Binding Reading}" Margin="0,3,0,0" Style="{StaticResource Caption}" />
+                <TextBlock Text="{Binding Meanings[0], FallbackValue=暂无中文释义, TargetNullValue=暂无中文释义}"
+                           TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource ForegroundBrush}" Margin="0,5,0,0" />
+            </StackPanel>
         </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="{DynamicResource PageContentMargin}">
+    <Grid x:Name="Body" Margin="{DynamicResource PageContentMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition />
         </Grid.RowDefinitions>
-
-        <Grid Grid.Row="0" Margin="0,0,0,24">
+        <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0"
-                    Width="54"
-                    Height="54"
-                    Background="{DynamicResource AccentSoftBrush}"
-                    CornerRadius="27">
-                <TextBlock Style="{DynamicResource PageIconTextStyle}" HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource AccentBrush}"
-                           Text="⌕" />
+            <Border x:Name="SearchField" Height="50" CornerRadius="14" Padding="16,0,6,0"
+                    BorderThickness="1" Background="{DynamicResource CardBackgroundBrush}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                        <Style.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Path Width="21" Height="21" Stretch="Uniform" Data="{StaticResource SearchIconGeometry}"
+                          StrokeThickness="1.7" Stroke="{DynamicResource ForegroundBrush}" />
+                    <Button x:Name="ClearQuery" DockPanel.Dock="Right" Content="清空查询" FontSize="15"
+                            ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}"
+                            Tag="{StaticResource StopIconGeometry}" Click="ClearClicked"
+                            Style="{StaticResource IconActionButtonStyle}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border CornerRadius="10" Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                    <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.8"
+                                          Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Stroke="{TemplateBinding Foreground}" />
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <TextBox x:Name="Editor" AutomationProperties.Name="查询" Margin="10,0,4,0"
+                             Text="{Binding Query, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
+                             TextChanged="EditorTextChanged" PreviewKeyDown="EditorKeyDown"
+                             LostKeyboardFocus="EditorLostFocus" Padding="0" FontSize="17"
+                             BorderThickness="0" Background="Transparent" />
+                </DockPanel>
             </Border>
-            <StackPanel Grid.Column="1" Margin="16,0,0,0" Style="{DynamicResource HeaderTextGroupStyle}">
-                <TextBlock Style="{DynamicResource PageTitleTextStyle}"
-                           Text="{Binding WindowTitle}" TextWrapping="Wrap" />
-                <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,4,0,0"
-                           Text="词义词形一处查看" TextWrapping="Wrap" />
-            </StackPanel>
-            <Border Grid.Column="2"
-                    VerticalAlignment="Center"
-                    Padding="14,7"
-                    Background="{DynamicResource CardBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12">
-                <TextBlock Style="{DynamicResource FormHeadingTextStyle}"
-                           VerticalAlignment="Center"
-                           Text="本地只读词库" />
-            </Border>
+            <Button Grid.Column="1" Margin="8,0,0,0" Width="144" Height="40" Content="导入收件箱"
+                    Command="{Binding OpenInboxCommand}" Tag="{StaticResource InboxIconGeometry}"
+                    Style="{StaticResource SecondaryActionButtonStyle}" />
         </Grid>
-
-        <Border Grid.Row="1"
-                Margin="0,0,0,22"
-                Padding="18"
-                Background="{DynamicResource CardBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1"
-                CornerRadius="18">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Style="{DynamicResource FormHeadingTextStyle}" Margin="0,0,16,0"
-                               VerticalAlignment="Center"
-                               Text="查询" />
-                    <controls:LexiconQueryComboBox x:Name="QueryComboBox" Grid.Column="1"
-                              IsEditable="True"
-                              IsTextSearchEnabled="False"
-                              IsDropDownOpen="{Binding IsResultDropDownOpen, Mode=TwoWay}"
-                              ItemTemplate="{StaticResource LookupResultTemplate}"
-                              ItemsSource="{Binding Results}"
-                              PreviewKeyDown="SearchComboBoxPreviewKeyDown"
-                              DropDownOpened="SearchComboBoxDropDownOpened"
-                              SelectedItem="{Binding SelectedResult, Mode=TwoWay}"
-                              Style="{StaticResource LookupComboBoxStyle}"
-                              Height="{Binding ElementName=SearchButton, Path=ActualHeight}"
-                              Text="{Binding Query, Mode=TwoWay, UpdateSourceTrigger=Explicit}" />
-                    <Button x:Name="SearchButton" Grid.Column="2"
-                            Margin="14,0,0,0"
-                            Command="{Binding SearchCommand}"
-                            Content="搜索"
-                            Tag="{StaticResource SearchIconGeometry}"
-                            Style="{StaticResource LookupButtonStyle}" />
-                </Grid>
-                <Border Margin="0,10,0,0">
-                    <Border.Style>
-                        <Style TargetType="Border">
+        <DockPanel Grid.Row="1" Margin="0,8,0,0">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <Button DockPanel.Dock="Right" Content="重试" Command="{Binding RetryCommand}"
+                    Tag="{StaticResource RefreshIconGeometry}" Style="{StaticResource SecondaryActionButtonStyle}" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" />
+        </DockPanel>
+        <Grid Grid.Row="2" Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ListColumn" Width="35*" />
+                <ColumnDefinition x:Name="DetailColumn" Width="65*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="ListRow" />
+                <RowDefinition x:Name="DetailRow" Height="0" />
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <TextBlock Text="{Binding EmptyStateText}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                            <Setter Property="DockPanel.Dock" Value="Bottom" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding ErrorMessage}" Value="">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Results.Count}" Value="0"><Setter Property="DockPanel.Dock" Value="Top" /></DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </Border.Style>
-                    <TextBlock Style="{DynamicResource BodyTextStyle}"
-                               Foreground="{DynamicResource ErrorBrush}"
-                               Text="{Binding ErrorMessage}"
-                               TextWrapping="Wrap" />
-                </Border>
-            </StackPanel>
-        </Border>
-
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.05*" />
-                <ColumnDefinition Width="18" />
-                <ColumnDefinition Width="1.2*" />
-            </Grid.ColumnDefinitions>
-
-            <Border x:Name="CandidatePane" Grid.Column="0"
-                    Padding="18"
-                    Background="{DynamicResource CardBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="18">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Style="{DynamicResource SectionTitleTextStyle}"
-                               Text="候选结果" />
-                    <Grid Grid.Row="1">
-                        <Grid.Style>
-                            <Style TargetType="Grid">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Results.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Grid.Style>
-                        <ListBox
-                                 Margin="0,12,0,0"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 ItemTemplate="{StaticResource LookupResultTemplate}"
-                                 ItemsSource="{Binding Results}"
-                                 SelectedItem="{Binding SelectedResult, Mode=TwoWay}" ItemContainerStyle="{DynamicResource ContentListItemStyle}" />
-                    </Grid>
-                    <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Grid.Row="1"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Text="{Binding EmptyStateText}"
-                               TextWrapping="Wrap" />
-                </Grid>
-            </Border>
-
-            <Border Grid.Column="2"
-                    Padding="22"
-                    Background="{DynamicResource CardBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="18">
-                <Grid>
-                    <Grid>
-                        <Grid.Style>
-                            <Style TargetType="Grid">
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Bottom" Text="已显示全部结果" Margin="0,6,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasMore}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                <DataTrigger Binding="{Binding Results.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ListBox Background="Transparent" BorderThickness="0" Padding="0"
+                         AutomationProperties.Name="匹配义项" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"
+                         ScrollViewer.ScrollChanged="ListScrolled" ItemTemplate="{StaticResource LookupResultTemplate}"
+                         ItemContainerStyle="{StaticResource ResultItem}" ItemsSource="{Binding Results}"
+                         SelectedItem="{Binding SelectedResult, Mode=TwoWay}">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Results.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                </ListBox>
+            </DockPanel>
+            <Border x:Name="DetailPanel" Grid.Column="1" Margin="20,0,0,0" BorderThickness="1"
+                    CornerRadius="18" Padding="24" Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedResult}" Value="{x:Null}">
                                 <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedResult}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Grid.Style>
-                        <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Text="请选择候选词条查看详情。" TextWrapping="Wrap" />
-                    </Grid>
-                    <Grid>
-                        <Grid.Style>
-                            <Style TargetType="Grid">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedResult}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Grid.Style>
-                        <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True"
-                                      behaviors:ScrollViewerOffsetBehavior.IsAttached="True"
-                                      behaviors:ScrollViewerOffsetBehavior.VerticalOffset="{Binding ScrollOffset, Mode=TwoWay}"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      VerticalScrollBarVisibility="Auto">
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True"
+                              behaviors:ScrollViewerOffsetBehavior.IsAttached="True"
+                              behaviors:ScrollViewerOffsetBehavior.VerticalOffset="{Binding ScrollOffset, Mode=TwoWay}"
+                              HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="加入收件箱" Width="144" Height="40" Margin="8,0,0,0"
+                                    Tag="{StaticResource InboxIconGeometry}" Command="{Binding StageSelectedCommand}"
+                                    IsEnabled="{Binding CanStageSelected}" Style="{StaticResource PrimaryActionButtonStyle}" />
                             <StackPanel>
-                                <TextBlock Style="{DynamicResource DetailTitleTextStyle}"
-                                           Text="{Binding SelectedResult.Headword}" TextWrapping="Wrap" />
-                                <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,4,0,0"
-                                           Text="{Binding SelectedResult.Reading}" TextWrapping="Wrap" />
-                                <TextBlock Style="{DynamicResource BodyTextStyle}" Margin="0,14,0,0"
-                                           Foreground="{DynamicResource AccentBrush}"
-                                           Text="{Binding SelectedResult.PartOfSpeechLabel}" />
-                                <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,4,0,0"
-                                           Text="{Binding SelectedResult.AttributeLabel}"
-                                           TextWrapping="Wrap" />
-
-                                <Button Tag="{StaticResource InboxIconGeometry}" Margin="0,18,0,0"
-                                        HorizontalAlignment="Left"
-                                        Command="{Binding StageSelectedCommand}"
-                                        Content="加入导入收件箱"
-                                        IsEnabled="{Binding CanStageSelected}"
-                                        Style="{StaticResource LookupButtonStyle}" />
-                                <TextBlock Style="{DynamicResource BodyTextStyle}" Margin="0,8,0,0"
-                                           Foreground="{DynamicResource AccentBrush}"
-                                           Text="{Binding ImportStatusMessage}"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Style="{DynamicResource BodyTextStyle}" Margin="0,4,0,0"
-                                           Foreground="{DynamicResource ErrorBrush}"
-                                           Text="{Binding ImportErrorMessage}"
-                                           TextWrapping="Wrap" />
-
-                                <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Margin="0,24,0,8"
-                                           Text="义项" />
-                                <ItemsControl ItemsSource="{Binding SelectedResult.Meanings}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Style="{DynamicResource BodyTextStyle}" Margin="0,3" TextWrapping="Wrap">
-                                                <Run Text="•  " />
-                                                <Run Text="{Binding Path=., Mode=OneWay}" />
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock Margin="0,3"
-                                           Foreground="{DynamicResource SecondaryForegroundBrush}"
-                                           Text="暂无中文释义"
-                                           TextWrapping="Wrap">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedResult.Meanings.Count}" Value="0">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-
-                                <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Margin="0,24,0,8"
-                                           Text="全部词形" />
-                                <ItemsControl ItemsSource="{Binding SelectedResult.Forms}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="0,4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="1.15*" />
-                                                    <ColumnDefinition Width="1.15*" />
-                                                    <ColumnDefinition Width="1.2*" />
-                                                    <ColumnDefinition Width="1.5*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Style="{DynamicResource BodyTextStyle}" Text="{Binding Surface}" TextWrapping="Wrap" />
-                                                <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Grid.Column="1"
-                                                           Text="{Binding Reading}" TextWrapping="Wrap" />
-                                                <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Grid.Column="2"
-                                                           Text="{Binding FormLabel}" TextWrapping="Wrap" />
-                                                <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Grid.Column="3"
-                                                           Text="{Binding DetailLabel}"
-                                                           TextWrapping="Wrap" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <TextBlock Text="{Binding SelectedResult.Headword}" FontSize="32" FontWeight="Bold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SelectedResult.Reading}" FontSize="17" Style="{StaticResource Caption}" />
                             </StackPanel>
-                        </ScrollViewer>
-                    </Grid>
-                </Grid>
+                        </DockPanel>
+                        <TextBlock Text="{Binding ImportStatusMessage}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding ImportErrorMessage}" Style="{StaticResource Caption}" Foreground="{DynamicResource ErrorBrush}" />
+                        <ItemsControl ItemsSource="{Binding Attributes}" Margin="0,18,0,10">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Badge}" Margin="0,0,8,8">
+                                        <TextBlock Text="{Binding}" FontSize="13" FontWeight="Medium" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding SelectedResult.Meanings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="18" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="暂无中文释义" FontSize="18">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedResult.HasChineseMeaning}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Border Margin="0,18,0,8" Padding="0,14,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}">
+                            <TextBlock Text="词形" FontSize="17" FontWeight="SemiBold" />
+                        </Border>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition /><ColumnDefinition Width="1.8*" /><ColumnDefinition Width="1.35*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="形式" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding SurfaceHeading}" Grid.Column="1" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding DetailHeading}" Grid.Column="2" Style="{StaticResource Caption}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding FormRows}">
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}" Padding="0,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition /><ColumnDefinition Width="1.8*" /><ColumnDefinition Width="1.35*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Margin="0,0,6,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Surface}" TextWrapping="Wrap" Margin="0,0,6,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
     </Grid>

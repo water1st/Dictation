@@ -32,14 +32,22 @@ namespace Dictation.Tests.Presentation
             var host = FormControlThemeTests.CreateHost(page);
             FormControlThemeTests.Layout(host);
             Assert.Equal(15d, page.FontSize);
-            var heading = Assert.Single(FormControlThemeTests.Children<TextBlock>(page), text =>
-                title.Length > 0
-                    ? text.Text == title && text.TemplatedParent is not ContentPresenter
-                    : text.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path ==
-                        (pageType == typeof(ImportInboxDetailPage) ? "SourceText" :
-                            pageType == typeof(LanguageWorkspacePage) ? "CurrentLanguageLabel" : "WindowTitle"));
-            Assert.Equal(titleSize, heading.FontSize);
-            Assert.Equal(FontWeights.Bold, heading.FontWeight);
+            if (page is LexiconLookupPage)
+            {
+                Assert.DoesNotContain(FormControlThemeTests.Children<TextBlock>(page), text =>
+                    text.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path == "WindowTitle");
+            }
+            else
+            {
+                var heading = Assert.Single(FormControlThemeTests.Children<TextBlock>(page), text =>
+                    title.Length > 0
+                        ? text.Text == title && text.TemplatedParent is not ContentPresenter
+                        : text.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path ==
+                            (pageType == typeof(ImportInboxDetailPage) ? "SourceText" :
+                                pageType == typeof(LanguageWorkspacePage) ? "CurrentLanguageLabel" : "WindowTitle"));
+                Assert.Equal(titleSize, heading.FontSize);
+                Assert.Equal(FontWeights.Bold, heading.FontWeight);
+            }
             foreach (var button in FormControlThemeTests.Children<Button>(page))
             {
                 if (button.Content is string label)
@@ -109,7 +117,7 @@ namespace Dictation.Tests.Presentation
                 button.ApplyTemplate();
                 var border = FormControlThemeTests.Children<Border>(button).FirstOrDefault();
                 Assert.NotNull(border);
-                Assert.Equal(new CornerRadius(12), border.CornerRadius);
+                Assert.Equal(new CornerRadius(button.Name == "ClearQuery" ? 10 : 12), border.CornerRadius);
             }
             return Task.CompletedTask;
         });
@@ -186,7 +194,16 @@ namespace Dictation.Tests.Presentation
                 .Where(control => control is CheckBox or RadioButton or TextBox or ComboBox or Button)
                 .Where(control => control.TemplatedParent is null).ToArray();
             Assert.NotEmpty(peers);
-            Assert.All(peers, control => Assert.Equal(control is Button ? 15d : 16d, control.FontSize));
+            Assert.All(peers, control =>
+            {
+                var expected = control is Button ? 15d : 16d;
+                if (page is LexiconLookupPage && control is TextBox)
+                {
+                    expected = 17;
+                }
+
+                Assert.Equal(expected, control.FontSize);
+            });
             return Task.CompletedTask;
         });
 

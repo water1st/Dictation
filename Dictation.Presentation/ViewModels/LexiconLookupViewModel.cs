@@ -27,6 +27,7 @@ namespace Dictation.Presentation.ViewModels
         private CancellationTokenSource? pending;
         private Task currentSearch = Task.CompletedTask;
         private int nextOffset;
+        private bool retryInbox;
         private bool active = true;
         private int searchRevision;
         private bool isResultDropDownOpen;
@@ -57,6 +58,8 @@ namespace Dictation.Presentation.ViewModels
                 ?? throw new ArgumentNullException(nameof(backNavigation));
             Results = new ObservableCollection<LexiconLookupResultDto>();
             SearchCommand = new AsyncCommand(() => SearchAsync());
+            RetryCommand = new AsyncCommand(() => retryInbox ? OpenInboxAsync() : SearchAsync());
+            OpenInboxCommand = new AsyncCommand(OpenInboxAsync, () => this.backNavigation is IHomeNavigation);
             BackCommand = new AsyncCommand(() => this.backNavigation.GoBackAsync());
             StageSelectedCommand = new AsyncCommand(async () =>
             {
@@ -125,6 +128,8 @@ namespace Dictation.Presentation.ViewModels
                 ImportErrorMessage = null;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanStageSelected));
+                OnPropertyChanged(nameof(FormRows));
+                OnPropertyChanged(nameof(Attributes));
                 if (value is not null)
                 {
                     IsResultDropDownOpen = false;
@@ -133,6 +138,38 @@ namespace Dictation.Presentation.ViewModels
         }
 
         public ICommand SearchCommand { get; }
+
+        public string SurfaceHeading => selectedLanguage == LearningLanguage.Japanese ? "汉字写法" : "拼写";
+
+        public string DetailHeading => selectedLanguage == LearningLanguage.Japanese ? "假名" : "来源";
+
+        public IReadOnlyList<LookupFormRow> FormRows => LookupFormRow.Create(selectedResult);
+
+        public IEnumerable<string> Attributes => selectedResult is null
+            ? Array.Empty<string>()
+            : selectedResult.AttributeLabel.Split('；').Prepend(selectedResult.PartOfSpeechLabel).Distinct();
+
+        public ICommand RetryCommand { get; }
+
+        public ICommand OpenInboxCommand { get; }
+
+        private async Task OpenInboxAsync()
+        {
+            if (backNavigation is IHomeNavigation navigation)
+            {
+                try
+                {
+                    retryInbox = false;
+                    ErrorMessage = null;
+                    await navigation.OpenImportInboxAsync(SelectedLanguage);
+                }
+                catch (Exception exception)
+                {
+                    retryInbox = true;
+                    ErrorMessage = $"打开收件箱失败：{exception.Message}";
+                }
+            }
+        }
 
         public ICommand BackCommand { get; }
 
@@ -248,9 +285,12 @@ namespace Dictation.Presentation.ViewModels
 
             selectedLanguage = language;
             isInitialized = true;
+            OnPropertyChanged(nameof(SurfaceHeading));
+            OnPropertyChanged(nameof(DetailHeading));
             OnPropertyChanged(nameof(SelectedLanguage));
             OnPropertyChanged(nameof(WindowTitle));
             OnPropertyChanged(nameof(CanStageSelected));
+            ScheduleSearch();
         }
 
         /// <summary>
@@ -353,6 +393,7 @@ namespace Dictation.Presentation.ViewModels
             using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             pending = operation;
             OnPropertyChanged(nameof(IsBusy));
+            retryInbox = false;
             ErrorMessage = null;
             EmptyStateText = offset == 0 ? "正在查词…" : "正在加载更多…";
             try
@@ -507,6 +548,7 @@ namespace Dictation.Presentation.ViewModels
         private void ResetSearchState()
         {
             CancelSearch();
+            retryInbox = false;
             sourceIds.Clear();
             nextOffset = 0;
             HasMore = false;
