@@ -15,6 +15,23 @@ namespace Dictation.Tests.Presentation
     public sealed class ImportInboxMeaningEditFlowTests
     {
         [Fact]
+        public async Task CancelEdit_AfterSave_RestoresLastSavedMeanings()
+        {
+            using var directory = new TemporaryDirectory();
+            var service = await CreateServiceAsync(directory);
+            var staged = await StageMissingMeaningAsync(service);
+            var model = new ImportInboxDetailViewModel(service);
+            model.Initialize(staged.Batch, Assert.Single(staged.Batch.Items).ItemId);
+            var editor = Assert.Single(model.Members);
+            editor.ChineseMeaningDraft = "标记";
+            await editor.SaveAsync(TestContext.Current.CancellationToken);
+            editor.ChineseMeaningDraft = "临时修改";
+            editor.CancelCommand.Execute(null);
+            Assert.Equal("标记", editor.ChineseMeaningDraft);
+            Assert.Null(editor.SaveStatusMessage);
+        }
+
+        [Fact]
         public async Task SaveAsync_PersistsChineseMeaningsAndAllowsLearningDecision()
         {
             using var directory = new TemporaryDirectory();

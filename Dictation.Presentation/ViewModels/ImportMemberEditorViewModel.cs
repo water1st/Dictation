@@ -11,6 +11,7 @@ namespace Dictation.Presentation.ViewModels
     public sealed class ImportMemberEditorViewModel : INotifyPropertyChanged
     {
         private string chineseMeaningDraft;
+        private string savedDraft;
         private readonly IImportInboxActions importInboxActions;
         private readonly string wordGroupId;
         private string? saveStatusMessage;
@@ -30,6 +31,13 @@ namespace Dictation.Presentation.ViewModels
             this.importInboxActions = importInboxActions
                 ?? throw new ArgumentNullException(nameof(importInboxActions));
             chineseMeaningDraft = string.Join(Environment.NewLine, member.Meanings);
+            savedDraft = chineseMeaningDraft;
+            CancelCommand = new AsyncCommand(() =>
+            {
+                ChineseMeaningDraft = savedDraft;
+                SaveStatusMessage = null;
+                return Task.CompletedTask;
+            });
             SaveCommand = new AsyncCommand(() => SaveAsync());
         }
 
@@ -50,6 +58,8 @@ namespace Dictation.Presentation.ViewModels
         public bool IsPhrase => Member.IsPhrase;
 
         public IReadOnlyList<ImportWordGroupFormDto> Forms => Member.Forms;
+
+        public ICommand CancelCommand { get; }
 
         public ICommand SaveCommand { get; }
 
@@ -106,6 +116,8 @@ namespace Dictation.Presentation.ViewModels
                 await importInboxActions.UpdateMeaningsAsync(
                     new UpdateImportMeaningsRequestDto(wordGroupId, Member.SourceSenseId, meanings),
                     cancellationToken);
+                savedDraft = string.Join(Environment.NewLine, meanings);
+                ChineseMeaningDraft = savedDraft;
                 SaveStatusMessage = "中文释义已保存。";
             }
             catch (OperationCanceledException)

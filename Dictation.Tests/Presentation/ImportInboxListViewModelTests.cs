@@ -91,6 +91,37 @@ namespace Dictation.Tests.Presentation
         }
 
         [Fact]
+        public async Task DecideAsync_FilterHidesOneOfTwo_ReportsAndProcessesBothOnce()
+        {
+            using var environment = await TestEnvironment.CreateAsync();
+            var token = TestContext.Current.CancellationToken;
+            await StageAsync(environment.ImportInboxService,
+                new ImportSelectionDto("went", "go%2:01:00::"),
+                new ImportSelectionDto("take off", "take_off%2:38:00::"));
+            var model = environment.CreateViewModel();
+            model.Initialize(LearningLanguage.English);
+            await model.RefreshAsync(token);
+            model.IsAllSelected = true;
+            model.FilterText = "take";
+            Assert.Single(model.Items);
+            Assert.Equal("全批已选 2 项，其中隐藏 1 项", model.SelectionSummary);
+
+            var discard = model.DecideAsync(ImportDecision.Discard, token);
+            await WaitForOverlayAsync(environment.Overlay);
+            Assert.Contains(model.SelectionSummary, environment.Overlay.CurrentRequest!.Message);
+            Assert.False(model.CanDecide);
+            var duplicate = model.DecideAsync(ImportDecision.Review, token);
+            Assert.True(duplicate.IsCompletedSuccessfully);
+            environment.Overlay.Cancel();
+            await discard;
+            Assert.True(model.CanDecide);
+            await model.DecideAsync(ImportDecision.Review, token);
+            Assert.Contains("复习", model.ResultMessage);
+            Assert.Contains("2 项", model.ResultMessage);
+            Assert.Empty(await environment.ImportInboxService.GetPendingBatchesAsync(LearningLanguage.English, token));
+        }
+
+        [Fact]
         public async Task IsAllSelected_IsTriStateAndNeverSelectsDuplicateItems()
         {
             using var environment = await TestEnvironment.CreateAsync();

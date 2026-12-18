@@ -197,7 +197,13 @@ namespace Dictation.Presentation.ViewModels
             }
         }
 
-        public bool CanDecide => allItems.Any(item => item.IsSelectable && item.IsSelected);
+        public string SelectionSummary { get; private set; } = string.Empty;
+
+        public bool CanInteract { get; private set; } = true;
+
+        public string? ResultMessage { get; private set; }
+
+        public bool CanDecide => CanInteract && allItems.Any(item => item.IsSelectable && item.IsSelected);
 
         public string? ErrorMessage
         {
@@ -345,21 +351,27 @@ namespace Dictation.Presentation.ViewModels
                 return;
             }
 
-            await operationGate.WaitAsync(cancellationToken);
+            // 拒绝排队，避免前一个决定刷新后误处理下一批。
+            if (!await operationGate.WaitAsync(0, cancellationToken))
+            {
+                return;
+            }
+
+            SetInteraction(false);
+            var batch = selectedBatch;
+            var itemIds = allItems.Where(item => item.IsSelectable && item.IsSelected)
+                .Select(item => item.ItemId).Distinct().ToArray();
             try
             {
                 ErrorMessage = null;
-                if (selectedBatch is null)
+                ResultMessage = null;
+                OnPropertyChanged(nameof(ResultMessage));
+                if (batch is null)
                 {
                     ErrorMessage = "请选择一个待处理批次。";
                     return;
                 }
 
-                var itemIds = allItems
-                    .Where(item => item.IsSelectable && item.IsSelected)
-                    .Select(item => item.ItemId)
-                    .Distinct()
-                    .ToArray();
                 if (itemIds.Length == 0)
                 {
                     ErrorMessage = "请至少选择一个待处理项目。";
@@ -370,7 +382,7 @@ namespace Dictation.Presentation.ViewModels
                 {
                     var confirmed = await overlayRequester.ConfirmAsync(
                         "丢弃导入",
-                        $"确定丢弃已选的 {itemIds.Length} 个项目吗？",
+                        $"{SelectionSummary}。确定丢弃这些词组吗？",
                         cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!confirmed)
@@ -380,8 +392,17 @@ namespace Dictation.Presentation.ViewModels
                 }
 
                 await importInboxActions.DecideAsync(
-                    new DecideImportBatchRequestDto(selectedBatch.BatchId, itemIds, decision),
+                    new DecideImportBatchRequestDto(batch.BatchId, itemIds, decision),
                     cancellationToken);
+                var action = decision switch
+                {
+                    ImportDecision.Learning => "已送入学习",
+                    ImportDecision.Review => "已送入复习",
+                    _ => "已丢弃"
+                };
+                ResultMessage = $"{action} {itemIds.Length} 项。";
+                OnPropertyChanged(nameof(ResultMessage));
+                IsAllSelected = false;
                 await RefreshCoreWithoutGateAsync(cancellationToken);
             }
             catch (OperationCanceledException)
@@ -390,6 +411,20 @@ namespace Dictation.Presentation.ViewModels
             }
             catch (Exception exception)
             {
+                // 重新核对待处理状态，避免依赖数据库异常的消息文本。
+                await RefreshCoreWithoutGateAsync(cancellationToken);
+                if (ErrorMessage is null && batch is not null)
+                {
+                    var current = Batches.FirstOrDefault(candidate => candidate.BatchId == batch.BatchId);
+                    var pending = current?.Items.Where(item => item.Decision == ImportItemDecision.Pending)
+                        .Select(item => item.ItemId).ToHashSet();
+                    if (pending is null || !pending.IsSupersetOf(itemIds))
+                    {
+                        ErrorMessage = "批次状态冲突，部分项目已被处理。已刷新，请核对余项。";
+                        return;
+                    }
+                }
+
                 ErrorMessage = $"处理导入收件箱失败：{exception.Message}";
                 await ShowErrorAsync("处理导入收件箱失败", exception.Message, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -397,7 +432,15 @@ namespace Dictation.Presentation.ViewModels
             finally
             {
                 operationGate.Release();
+                SetInteraction(true);
             }
+        }
+
+        private void SetInteraction(bool enabled)
+        {
+            CanInteract = enabled;
+            OnPropertyChanged(nameof(CanInteract));
+            OnPropertyChanged(nameof(CanDecide));
         }
 
         private async Task RefreshCoreAsync(CancellationToken cancellationToken)
@@ -580,6 +623,9 @@ namespace Dictation.Presentation.ViewModels
             OnPropertyChanged(nameof(CanSelectAll));
             var selectableItems = allItems.Where(item => item.IsSelectable).ToArray();
             var selectedCount = selectableItems.Count(item => item.IsSelected);
+            var hiddenCount = selectedCount - Items.Count(item => item.IsSelected);
+            SelectionSummary = $"全批已选 {selectedCount} 项，其中隐藏 {hiddenCount} 项";
+            OnPropertyChanged(nameof(SelectionSummary));
             SetIsAllSelected(selectableItems.Length > 0 && selectedCount == selectableItems.Length
                 ? true
                 : selectedCount == 0 ? false : null);
