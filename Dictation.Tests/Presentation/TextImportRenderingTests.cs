@@ -20,7 +20,9 @@ namespace Dictation.Tests.Presentation
             {
                 var page = new TextImportPage();
                 Render(page);
-                Assert.Contains(Children<TextBox>(page), x => x.AcceptsReturn);
+                var input = Assert.Single(Children<TextBox>(page), x => x.AcceptsReturn);
+                Assert.Equal(TextWrapping.Wrap, input.TextWrapping);
+                Assert.True(input.MinLines >= 3);
                 Assert.Contains(Children<CheckBox>(page), x => Equals(x.Content, "全选已确认义项"));
                 Assert.Contains(Children<Button>(page), x => Equals(x.Content, "匹配词表"));
                 Assert.Contains(Children<Button>(page), x => Equals(x.Content, "加入收件箱"));

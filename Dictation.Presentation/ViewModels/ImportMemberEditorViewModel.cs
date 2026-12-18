@@ -11,6 +11,7 @@ namespace Dictation.Presentation.ViewModels
     public sealed class ImportMemberEditorViewModel : INotifyPropertyChanged
     {
         private string chineseMeaningDraft;
+        private string savedDraft;
         private readonly IImportInboxActions importInboxActions;
         private readonly string wordGroupId;
         private string? saveStatusMessage;
@@ -30,6 +31,16 @@ namespace Dictation.Presentation.ViewModels
             this.importInboxActions = importInboxActions
                 ?? throw new ArgumentNullException(nameof(importInboxActions));
             chineseMeaningDraft = string.Join(Environment.NewLine, member.Meanings);
+            FormGroups = member.Forms.GroupBy(form => form.FormCode)
+                .Select(group => new ImportFormRow(group))
+                .ToArray();
+            savedDraft = chineseMeaningDraft;
+            CancelCommand = new AsyncCommand(() =>
+            {
+                ChineseMeaningDraft = savedDraft;
+                SaveStatusMessage = null;
+                return Task.CompletedTask;
+            });
             SaveCommand = new AsyncCommand(() => SaveAsync());
         }
 
@@ -50,6 +61,12 @@ namespace Dictation.Presentation.ViewModels
         public bool IsPhrase => Member.IsPhrase;
 
         public IReadOnlyList<ImportWordGroupFormDto> Forms => Member.Forms;
+
+        public IReadOnlyList<ImportFormRow> FormGroups { get; }
+
+        public bool CanEdit { get; private set; } = true;
+
+        public ICommand CancelCommand { get; }
 
         public ICommand SaveCommand { get; }
 
@@ -92,6 +109,11 @@ namespace Dictation.Presentation.ViewModels
         public async Task SaveAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!CanEdit)
+            {
+                return;
+            }
+
             var meanings = chineseMeaningDraft.Split(
                 new[] { '\r', '\n' },
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -103,9 +125,13 @@ namespace Dictation.Presentation.ViewModels
 
             try
             {
+                CanEdit = false;
+                OnPropertyChanged(nameof(CanEdit));
                 await importInboxActions.UpdateMeaningsAsync(
                     new UpdateImportMeaningsRequestDto(wordGroupId, Member.SourceSenseId, meanings),
                     cancellationToken);
+                savedDraft = string.Join(Environment.NewLine, meanings);
+                ChineseMeaningDraft = savedDraft;
                 SaveStatusMessage = "中文释义已保存。";
             }
             catch (OperationCanceledException)
@@ -115,6 +141,11 @@ namespace Dictation.Presentation.ViewModels
             catch (Exception exception)
             {
                 SaveStatusMessage = $"保存中文释义失败：{exception.Message}";
+            }
+            finally
+            {
+                CanEdit = true;
+                OnPropertyChanged(nameof(CanEdit));
             }
         }
 

@@ -11,6 +11,8 @@ namespace Dictation.Presentation.Views
         public TextImportPage()
         {
             InitializeComponent();
+            SizeChanged += (_, _) => Body.SetResourceReference(MarginProperty,
+                System.Windows.Window.GetWindow(this)?.ActualWidth <= 690 ? "CompactPageContentMargin" : "PageContentMargin");
         }
 
         /// <summary>从拖放数据中识别唯一 TXT 文件，不读取文件内容。</summary>

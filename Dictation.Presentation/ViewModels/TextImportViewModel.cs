@@ -25,6 +25,7 @@ namespace Dictation.Presentation.ViewModels
         private string? statusMessage;
         private string? errorMessage;
         private bool isBusy;
+        private bool selectingAll;
         private readonly AsyncCommand prepareCommand;
         private readonly AsyncCommand stageCommand;
         private readonly AsyncCommand inboxCommand;
@@ -51,6 +52,8 @@ namespace Dictation.Presentation.ViewModels
         public event PropertyChangedEventHandler? PropertyChanged;
         public LearningLanguage SelectedLanguage { get; private set; }
         public string WindowTitle => SelectedLanguage == LearningLanguage.Japanese ? "日语文本导入" : "英语文本导入";
+        public string? FilePath { get; private set; }
+
         public string SourceText
         {
             get => sourceText;
@@ -60,6 +63,8 @@ namespace Dictation.Presentation.ViewModels
                 {
                     return;
                 }
+                FilePath = null;
+                OnPropertyChanged(nameof(FilePath));
                 ClearLines();
                 StatusMessage = null;
                 ErrorMessage = null;
@@ -107,9 +112,17 @@ namespace Dictation.Presentation.ViewModels
                 {
                     return;
                 }
-                foreach (var line in Lines)
+                selectingAll = true;
+                try
                 {
-                    line.IsSelected = selected;
+                    foreach (var line in Lines)
+                    {
+                        line.IsSelected = selected;
+                    }
+                }
+                finally
+                {
+                    selectingAll = false;
                 }
                 NotifySelectionChanged();
             }
@@ -171,13 +184,16 @@ namespace Dictation.Presentation.ViewModels
         {
             EnsureInitialized();
             ArgumentNullException.ThrowIfNull(text);
-            return LoadInputAsync(_ => Task.FromResult(text), cancellationToken);
+            return LoadInputAsync(_ => Task.FromResult(text), cancellationToken, text == SourceText ? FilePath : null);
         }
 
         /// <summary>输入获取和候选查询共用一次忙状态，防止文件读取期间叠加另一次导入。</summary>
         /// <param name="readText">获取本次输入文本的适配函数。</param>
         /// <param name="cancellationToken">取消读取与查询的令牌。</param>
-        private async Task LoadInputAsync(Func<CancellationToken, Task<string>> readText, CancellationToken cancellationToken)
+        private async Task LoadInputAsync(
+            Func<CancellationToken, Task<string>> readText,
+            CancellationToken cancellationToken,
+            string? filePath = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsBusy)
@@ -200,6 +216,9 @@ namespace Dictation.Presentation.ViewModels
                     return (Text: text, Result: result);
                 }, operation.Token);
                 operation.Token.ThrowIfCancellationRequested();
+                // 文件读取失败时仍显示原文对应的路径。
+                FilePath = filePath;
+                OnPropertyChanged(nameof(FilePath));
                 SetProperty(ref sourceText, prepared.Text, nameof(SourceText));
                 foreach (var line in prepared.Result.Lines)
                 {
@@ -294,7 +313,7 @@ namespace Dictation.Presentation.ViewModels
         public Task LoadFileAsync(string path, CancellationToken cancellationToken = default)
         {
             EnsureInitialized();
-            return LoadInputAsync(token => fileReader.ReadAsync(path, token), cancellationToken);
+            return LoadInputAsync(token => fileReader.ReadAsync(path, token), cancellationToken, path);
         }
 
         /// <summary>显示输入适配错误，不进行词库或数据库操作。</summary>
@@ -324,7 +343,13 @@ namespace Dictation.Presentation.ViewModels
             NotifySelectionChanged();
         }
 
-        private void OnLineChanged(object? sender, PropertyChangedEventArgs args) => NotifySelectionChanged();
+        private void OnLineChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (!selectingAll && args.PropertyName is nameof(TextImportLineViewModel.IsSelected) or nameof(TextImportLineViewModel.CanSelect))
+            {
+                NotifySelectionChanged();
+            }
+        }
 
         private void NotifySelectionChanged()
         {

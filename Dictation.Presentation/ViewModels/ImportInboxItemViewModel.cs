@@ -50,6 +50,40 @@ namespace Dictation.Presentation.ViewModels
 
         public ImportWordGroupMemberDto? PrimaryMember => WordGroup?.Members.FirstOrDefault();
 
+        public string Summary
+        {
+            get
+            {
+                if (WordGroup is null)
+                {
+                    return DecisionLabel;
+                }
+
+                var descriptions = new List<string>();
+                if (Decision != ImportItemDecision.Pending)
+                {
+                    descriptions.Add(DecisionLabel);
+                }
+
+                foreach (var member in WordGroup.Members)
+                {
+                    var meanings = member.Meanings.Count == 0 ? "暂无中文释义" : string.Join("；", member.Meanings);
+                    var title = member.Headword == SourceText ? member.Reading : $"{member.Headword} {member.Reading}".Trim();
+                    var parts = new[] { title, member.PartOfSpeechLabel, meanings };
+                    descriptions.Add(string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part))));
+                }
+
+                var variants = WordGroup.Members.SelectMany(member => member.Forms)
+                    .Select(form => form.Surface).Where(surface => surface != SourceText).Distinct();
+                var forms = string.Join("、", variants);
+                if (forms.Length > 0)
+                {
+                    descriptions.Add($"词形 · {forms}");
+                }
+                return string.Join(Environment.NewLine, descriptions);
+            }
+        }
+
         public bool IsSelectable => Decision == ImportItemDecision.Pending;
 
         public string SearchText => string.Join(

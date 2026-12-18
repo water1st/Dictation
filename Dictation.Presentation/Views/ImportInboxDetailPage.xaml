@@ -15,66 +15,46 @@
 
         <Style x:Key="DetailBadgeStyle" TargetType="Border">
             <Setter Property="Margin" Value="0,0,8,8" />
-            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Padding" Value="9,3" />
             <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="CornerRadius" Value="7" />
         </Style>
 
         <DataTemplate x:Key="FormTemplate">
-            <Border Margin="0,0,8,8"
-                    Padding="10,7"
-                    Background="{DynamicResource WindowBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="11">
-                <StackPanel>
-                    <TextBlock Style="{DynamicResource StrongBodyTextStyle}">
-                        <Run Text="{Binding FormLabel, Mode=OneWay}" />
-                        <Run Text="：" />
-                        <Run Text="{Binding Surface, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock Style="{DynamicResource CaptionTextStyle}" Margin="0,2,0,0"
-                               Foreground="{DynamicResource SecondaryForegroundBrush}"
-                               Text="{Binding DetailLabel}" />
-                </StackPanel>
-            </Border>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                <TextBlock Grid.Column="1" Text="{Binding Surface}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryForegroundBrush}" />
+            </Grid>
         </DataTemplate>
 
         <DataTemplate x:Key="MemberTemplate">
             <Border Margin="0,0,0,14"
-                    Padding="{DynamicResource ContentCardPadding}"
+                    IsEnabled="{Binding CanEdit}" Padding="{DynamicResource DetailPadding}"
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="18">
                 <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Style="{DynamicResource GroupHeadwordTextStyle}"
-                                       Text="{Binding Headword}" />
-                            <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,4,0,0"
-                                       Text="{Binding Reading}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Grid.Column="1"
-                                   Margin="12,5,0,0"
-                                   Text="{Binding SourceSenseId}" TextWrapping="Wrap" />
-                    </Grid>
-
+                    <TextBlock Style="{DynamicResource DetailTitleTextStyle}" TextWrapping="Wrap" Text="{Binding Headword}" />
+                    <TextBlock FontSize="17" Text="{Binding Reading}" TextWrapping="Wrap" />
+                    <TextBlock Style="{DynamicResource CaptionTextStyle}" Text="{Binding SourceSenseId}" TextWrapping="Wrap" />
                     <WrapPanel Margin="0,12,0,4">
                         <Border Style="{StaticResource DetailBadgeStyle}">
-                            <TextBlock Style="{DynamicResource BodyTextStyle}" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}"
                                        Text="{Binding PartOfSpeechLabel}" />
                         </Border>
                         <Border Style="{StaticResource DetailBadgeStyle}">
-                            <TextBlock Style="{DynamicResource BodyTextStyle}" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}"
                                        Text="{Binding AttributeLabel}" />
                         </Border>
                         <Border>
-                            <TextBlock Style="{DynamicResource BodyTextStyle}" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}"
                                        Text="短语" />
                             <Border.Style>
                                 <Style BasedOn="{StaticResource DetailBadgeStyle}"
@@ -93,17 +73,11 @@
                     <TextBlock Style="{DynamicResource SubsectionTitleTextStyle}" Margin="0,4,0,8"
                                Text="词形" />
                     <ItemsControl ItemTemplate="{StaticResource FormTemplate}"
-                                  ItemsSource="{Binding Forms}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                                  ItemsSource="{Binding FormGroups}" />
 
                     <TextBlock Style="{DynamicResource FormHeadingTextStyle}" Margin="0,10,0,8"
                                Text="中文释义（每行一条）" />
-                    <TextBox MinHeight="78"
+                    <TextBox MinHeight="100" MinLines="3" AutomationProperties.Name="中文释义"
                              Padding="12,9"
                              AcceptsReturn="True"
                              Background="{DynamicResource WindowBackgroundBrush}"
@@ -112,69 +86,52 @@
                              Text="{Binding ChineseMeaningDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto" />
-                    <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                    <TextBlock Text="{Binding SaveStatusMessage}" TextWrapping="Wrap" Margin="0,8" />
+                    <controls:ActionGroup HorizontalAlignment="Right">
+                        <Button Tag="{StaticResource StopIconGeometry}" Command="{Binding CancelCommand}"
+                                Content="取消编辑" Style="{StaticResource SecondaryActionButtonStyle}" />
                         <Button Tag="{StaticResource SaveIconGeometry}" Command="{Binding SaveCommand}"
-                                Content="保存中文释义"
-                                Style="{StaticResource DetailSaveButtonStyle}" />
-                        <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="12,0,0,0"
-                                   VerticalAlignment="Center"
-                                   Text="{Binding SaveStatusMessage}"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
+                                Content="保存中文释义" Style="{StaticResource DetailSaveButtonStyle}" />
+                    </controls:ActionGroup>
                 </StackPanel>
             </Border>
         </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="{DynamicResource PageContentMargin}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <Grid Margin="{DynamicResource SectionBottomMargin}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Border Width="54"
-                    Height="54"
-                    Background="{DynamicResource AccentSoftBrush}"
-                    CornerRadius="27">
-                <TextBlock Style="{DynamicResource PageIconTextStyle}" HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource AccentBrush}"
-                           Text="◎" />
-            </Border>
-            <StackPanel Grid.Column="1" Margin="16,0,0,0">
-                <TextBlock Style="{DynamicResource PageTitleTextStyle}"
-                           Text="{Binding SourceText}" TextWrapping="Wrap" />
-                <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap" >
-                    <Run Text="{Binding DecisionLabel, Mode=OneWay}" />
-                    <Run Text=" · 整组词条详情" />
-                </TextBlock>
-            </StackPanel>
-            <Border Grid.Column="2"
-                    VerticalAlignment="Center"
-                    MinHeight="40"
-                    Padding="12,8"
-                    Background="{DynamicResource AccentSoftBrush}"
-                    CornerRadius="15">
-                <TextBlock Style="{DynamicResource StrongBodyTextStyle}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Foreground="{DynamicResource AccentBrush}"
-                           Text="{Binding LanguageLabel}" />
-            </Border>
-        </Grid>
-
-        <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True" Grid.Row="1"
+    <Grid x:Name="Body" Margin="{DynamicResource PageContentMargin}">
+        <ScrollViewer controls:PageScrollHost.IsPageScrollViewer="True"
                       behaviors:ScrollViewerOffsetBehavior.VerticalOffset="{Binding ScrollOffset, Mode=TwoWay}"
-                      HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemTemplate="{StaticResource MemberTemplate}"
-                          ItemsSource="{Binding Members}" />
+                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Grid Margin="{DynamicResource SectionBottomMargin}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Style="{DynamicResource PageTitleTextStyle}"
+                                   Text="{Binding SourceText}" TextWrapping="Wrap" />
+                        <TextBlock Style="{DynamicResource SecondaryBodyTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap" >
+                            <Run Text="{Binding DecisionLabel, Mode=OneWay}" />
+                            <Run Text=" · 整组词条详情" />
+                        </TextBlock>
+                    </StackPanel>
+                    <Border Grid.Column="1"
+                            VerticalAlignment="Center"
+                            MinHeight="40"
+                            Padding="12,8"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            CornerRadius="15">
+                        <TextBlock Style="{DynamicResource StrongBodyTextStyle}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   Text="{Binding LanguageLabel}" />
+                    </Border>
+                </Grid>
+
+                <ItemsControl ItemTemplate="{StaticResource MemberTemplate}" ItemsSource="{Binding Members}" />
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </UserControl>

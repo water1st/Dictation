@@ -15,11 +15,11 @@ namespace Dictation.Tests.Presentation
         [InlineData(typeof(KanaSessionPage), "五十音听写", 30)]
         [InlineData(typeof(McpSettingsPage), "MCP 服务", 20)]
         [InlineData(typeof(SettingsPage), "外观与主题", 20)]
-        [InlineData(typeof(TextImportPage), "", 30)]
+        [InlineData(typeof(TextImportPage), "词表内容", 20)]
         [InlineData(typeof(LearningPlanPage), "", 30)]
         [InlineData(typeof(ReviewPlanPage), "", 30)]
         [InlineData(typeof(ReviewLibraryPage), "", 30)]
-        [InlineData(typeof(ImportInboxListPage), "", 30)]
+        [InlineData(typeof(ImportInboxListPage), "待确认批次", 20)]
         [InlineData(typeof(ImportInboxDetailPage), "", 30)]
         [InlineData(typeof(LexiconLookupPage), "", 30)]
         [InlineData(typeof(WrongAnswerListPage), "", 30)]
@@ -226,7 +226,7 @@ namespace Dictation.Tests.Presentation
         [Theory]
         [InlineData(typeof(TextImportPage), "SenseTemplate", "Headword", 18)]
         [InlineData(typeof(LexiconLookupPage), "LookupResultTemplate", "Headword", 18)]
-        [InlineData(typeof(ImportInboxDetailPage), "MemberTemplate", "Headword", 22)]
+        [InlineData(typeof(ImportInboxDetailPage), "MemberTemplate", "Headword", 32)]
         public Task ItemTemplate_HeadingAndSupportingText_PreserveDistinctRoles(Type pageType, string templateKey, string bindingPath, double headingSize) => ReviewPlanPageTests.RunStaAsync(() =>
         {
             var page = (UserControl)Activator.CreateInstance(pageType)!;
@@ -236,7 +236,7 @@ namespace Dictation.Tests.Presentation
             var heading = Assert.Single(FormControlThemeTests.Children<TextBlock>(row), text =>
                 text.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path == bindingPath);
             Assert.Equal(headingSize, heading.FontSize);
-            Assert.Equal(FontWeights.SemiBold, heading.FontWeight);
+            Assert.Equal(pageType == typeof(ImportInboxDetailPage) ? FontWeights.Bold : FontWeights.SemiBold, heading.FontWeight);
             Assert.Contains(FormControlThemeTests.Children<TextBlock>(row), text => text.FontSize < heading.FontSize);
             return Task.CompletedTask;
         });
