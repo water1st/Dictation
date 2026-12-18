@@ -11,6 +11,8 @@ namespace Dictation.Presentation.Views
         public ImportInboxDetailPage()
         {
             InitializeComponent();
+            SizeChanged += (_, _) => Body.SetResourceReference(MarginProperty,
+                System.Windows.Window.GetWindow(this)?.ActualWidth <= 690 ? "CompactPageContentMargin" : "PageContentMargin");
         }
     }
 }

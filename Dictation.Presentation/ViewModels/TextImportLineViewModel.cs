@@ -46,6 +46,7 @@ namespace Dictation.Presentation.ViewModels
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanSelect));
                 OnPropertyChanged(nameof(MatchLabel));
+                OnPropertyChanged(nameof(FormSummary));
             }
         }
 
@@ -65,6 +66,26 @@ namespace Dictation.Presentation.ViewModels
         }
 
         public bool CanSelect => selectedCandidate is not null;
+
+        public string FormSummary
+        {
+            get
+            {
+                if (selectedCandidate is null)
+                {
+                    return string.Empty;
+                }
+
+                var labels = new List<string>();
+                foreach (var group in selectedCandidate.Forms.GroupBy(form => form.FormCode))
+                {
+                    var surfaces = string.Join("、", group.Select(form => form.Surface).Distinct());
+                    labels.Add($"{group.First().FormLabel} {surfaces}");
+                }
+                return string.Join(" · ", labels);
+            }
+        }
+
         public string MatchLabel => Candidates.Count == 0 ? "未匹配，请检查拼写或改用查词"
             : selectedCandidate is null ? $"匹配 {Candidates.Count} 个义项，请选择" : "已选择义项";
 

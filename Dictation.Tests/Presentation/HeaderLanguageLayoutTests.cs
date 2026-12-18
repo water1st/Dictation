@@ -103,7 +103,7 @@ namespace Dictation.Tests.Presentation
                             foreach (var longTitle in new[] { false, true })
                             {
                                 var title = longTitle ? string.Concat(Enumerable.Repeat("较长的词组标题", 8)) : $"{language}导入收件箱";
-                                page.DataContext = new { LanguageLabel = language, WindowTitle = title, SourceText = title };
+                                page.DataContext = new { LanguageLabel = language, WindowTitle = title, BatchHeading = title, SourceText = title };
                                 host.Resources["BodyFontSize"] = 14 * textScale;
                                 host.Resources["PageTitleFontSize"] = 28 * textScale;
                                 ScrollBarThemeTests.Layout(host);

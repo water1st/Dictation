@@ -99,6 +99,9 @@ namespace Dictation.Tests.Presentation
                     button => string.Equals(button.Content as string, "查看详情", StringComparison.Ordinal));
 
                 Assert.Same(viewModel.OpenSelectedDetailCommand, detailButton.Command);
+                Assert.Same(Assert.Single(viewModel.Items), detailButton.DataContext);
+                Assert.True(detailButton.ActualWidth > 300);
+                Assert.False(viewModel.CanDecide);
             });
         }
 
@@ -148,6 +151,39 @@ namespace Dictation.Tests.Presentation
                 Assert.Equal(2, saveButtons.Length);
                 Assert.Same(viewModel.Members[0].SaveCommand, saveButtons[0].Command);
                 Assert.Same(viewModel.Members[1].SaveCommand, saveButtons[1].Command);
+            });
+        }
+
+        [Fact]
+        public void ListPage_CompactWidth_StacksBatchesAboveItemsAndKeepsEqualActions()
+        {
+            RunOnSta(() =>
+            {
+                using var environment = new TestEnvironment();
+                var model = environment.CreateListViewModel();
+                model.Initialize(LearningLanguage.English);
+                model.Batches.Add(CreateBatch());
+                model.SelectedBatch = model.Batches[0];
+                var page = new ImportInboxListPage { DataContext = model };
+                RenderControl(page);
+                page.Width = 690;
+                page.Measure(new Size(690, 500));
+                page.Arrange(new Rect(0, 0, 690, 720));
+                page.UpdateLayout();
+                var batches = FindVisualChildren<ListBox>(page).Single(list => list.ItemsSource == model.Batches);
+                var filter = FindVisualChildren<TextBox>(page).Single();
+                Assert.True(filter.TranslatePoint(new Point(), page).Y >=
+                    batches.TranslatePoint(new Point(0, batches.ActualHeight), page).Y);
+                var actions = FindVisualChildren<Button>(page).Where(button =>
+                    button.Command == model.DiscardCommand || button.Command == model.SendToLearningCommand ||
+                    button.Command == model.SendToReviewCommand).ToArray();
+                Assert.Equal(3, actions.Length);
+                Assert.All(actions, button =>
+                {
+                    Assert.False(button.IsEnabled);
+                    Assert.Equal(actions[0].ActualWidth, button.ActualWidth, 1);
+                    Assert.Equal(40, button.ActualHeight, 1);
+                });
             });
         }
 

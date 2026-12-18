@@ -34,6 +34,7 @@ namespace Dictation.Presentation.ViewModels
         private string emptyStateText = "当前语言没有待确认导入。";
         private double scrollOffset;
         private bool isInitialized;
+        private bool updatingSelection;
 
         /// <summary>
         /// 初始化导入收件箱列表视图模型并创建页面命令。
@@ -84,6 +85,8 @@ namespace Dictation.Presentation.ViewModels
         public string WindowTitle => isInitialized
             ? selectedLanguage == LearningLanguage.Japanese ? "日语导入收件箱" : "英语导入收件箱"
             : "导入收件箱";
+
+        public string BatchHeading => "待确认批次";
 
         public string LanguageLabel => selectedLanguage == LearningLanguage.Japanese ? "日语" : "英语";
 
@@ -170,10 +173,19 @@ namespace Dictation.Presentation.ViewModels
                     return;
                 }
 
-                foreach (var item in allItems.Where(item => item.IsSelectable))
+                updatingSelection = true;
+                try
                 {
-                    item.IsSelected = value.Value;
+                    foreach (var item in allItems.Where(item => item.IsSelectable))
+                    {
+                        item.IsSelected = value.Value;
+                    }
                 }
+                finally
+                {
+                    updatingSelection = false;
+                }
+                OnPropertyChanged(nameof(CanDecide));
 
                 RecalculateSelectionState();
             }
@@ -508,10 +520,6 @@ namespace Dictation.Presentation.ViewModels
                 ClearCurrentItems();
                 EmptyStateText = "当前语言没有待确认导入。";
             }
-            else
-            {
-                EmptyStateText = string.Empty;
-            }
         }
 
         private void LoadItems(ImportBatchDto? batch, long? preferredItemId = null)
@@ -529,7 +537,6 @@ namespace Dictation.Presentation.ViewModels
                 foreach (var item in batch.Items)
                 {
                     var viewModel = new ImportInboxItemViewModel(batch, item);
-                    viewModel.PropertyChanged += OnItemPropertyChanged;
                     allItems.Add(viewModel);
                 }
 
@@ -539,6 +546,11 @@ namespace Dictation.Presentation.ViewModels
                     {
                         item.IsSelected = item.IsSelectable && selectedIds.Contains(item.ItemId);
                     }
+                }
+
+                foreach (var item in allItems)
+                {
+                    item.PropertyChanged += OnItemPropertyChanged;
                 }
 
                 selectedItem = preferredItemId is not null
@@ -590,6 +602,11 @@ namespace Dictation.Presentation.ViewModels
                 }
             }
 
+            EmptyStateText = string.Empty;
+            if (Items.Count == 0)
+            {
+                EmptyStateText = allItems.Count == 0 ? "当前语言没有待确认导入。" : "没有符合筛选条件的词组。";
+            }
             RecalculateSelectionState();
             OnPropertyChanged(nameof(CanDecide));
         }
@@ -611,7 +628,7 @@ namespace Dictation.Presentation.ViewModels
                 }
             }
 
-            if (e.PropertyName == nameof(ImportInboxItemViewModel.IsSelected))
+            if (!updatingSelection && e.PropertyName == nameof(ImportInboxItemViewModel.IsSelected))
             {
                 RecalculateSelectionState();
                 OnPropertyChanged(nameof(CanDecide));
